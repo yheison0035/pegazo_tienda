@@ -74,9 +74,45 @@ body {
   animation: slide-in-right 0.28s ease-out;
 }
 
+/* CTA de compra llamativo (ficha de producto): pulso + brillo para captar la
+   atención en móvil. Usa currentColor para adaptarse al color del botón. */
+@keyframes cta-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent);
+  }
+  50% {
+    transform: scale(1.015);
+    box-shadow: 0 0 0 10px color-mix(in srgb, currentColor 0%, transparent);
+  }
+}
+
+.animate-cta-pulse {
+  animation: cta-pulse 1.4s ease-in-out infinite;
+}
+
+/* Parpadeo suave para la barra de compra fija en móvil (muy visible pero sin
+   molestar). */
+@keyframes cta-glow {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.12);
+  }
+}
+
+.animate-cta-glow {
+  animation: cta-glow 1.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-slide-up,
-  .animate-slide-in-right {
+  .animate-slide-in-right,
+  .animate-cta-pulse,
+  .animate-cta-glow {
     animation: none;
   }
 }

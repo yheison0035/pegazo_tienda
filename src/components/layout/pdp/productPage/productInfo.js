@@ -13,6 +13,8 @@ import {
   TruckIcon,
   ShieldCheckIcon,
   HeartIcon as HeartOutline,
+  BoltIcon,
+  BanknotesIcon,
 } from "@heroicons/react/24/outline";
 import { HeartIcon as HeartSolid } from "@heroicons/react/24/solid";
 
@@ -56,9 +58,29 @@ export default function ProductInfo({ product, category }) {
       ? product.oldPrice - product.price
       : 0;
   const lowStock = colorStock > 0 && colorStock <= 5;
+  const soldOut = colorStock <= 0 && product.trackStock !== false;
 
-  const buyNow = () => {
-    if (handleAddToCart()) router.push("/checkout");
+  // Métodos de pago que el dueño habilitó (COD / ONLINE). Sin config: ambos.
+  const configured = Array.isArray(website?.company?.storePaymentMethods)
+    ? website.company.storePaymentMethods
+    : [];
+  const hasConfig = configured.length > 0;
+  const showOnline = hasConfig ? configured.includes("ONLINE") : true;
+  const showCod = hasConfig ? configured.includes("COD") : true;
+
+  // % de descuento por pagar en línea (incentivo al prepago). 0 = sin descuento.
+  const discountPct = Math.max(
+    0,
+    Math.min(100, Number(website?.company?.onlinePaymentDiscountPercent) || 0),
+  );
+  const payNowTotal =
+    discountPct > 0
+      ? Math.round(product.price * qty * (1 - discountPct / 100))
+      : product.price * qty;
+
+  // Agrega al carrito y va al checkout con el método preseleccionado.
+  const go = (method) => {
+    if (handleAddToCart()) router.push(`/checkout?payment=${method}`);
   };
 
   return (
@@ -209,16 +231,44 @@ export default function ProductInfo({ product, category }) {
           {error && <p className="text-xs font-medium text-(--danger)">{error}</p>}
 
           {/* Acciones */}
-          <div className="space-y-2 pt-1">
-            <button
-              onClick={buyNow}
-              className="w-full rounded-xl bg-(--cta-primary) py-3 font-semibold text-white transition hover:bg-(--cta-primary-hover) cursor-pointer"
-            >
-              {v.buyNow}
-            </button>
+          <div className="space-y-2.5 pt-1">
+            {showOnline && (
+              <button
+                onClick={() => go("online")}
+                disabled={soldOut}
+                className="relative flex w-full items-center justify-center gap-2 rounded-xl bg-(--cta-primary) py-3.5 font-bold text-white shadow-lg shadow-(--cta-primary)/30 transition hover:bg-(--cta-primary-hover) disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer animate-cta-pulse"
+              >
+                <BoltIcon className="h-5 w-5" />
+                Pagar ahora
+                {discountPct > 0 && (
+                  <span className="rounded-full bg-white/25 px-2 py-0.5 text-xs font-extrabold">
+                    -{discountPct}%
+                  </span>
+                )}
+              </button>
+            )}
+            {showOnline && discountPct > 0 && !soldOut && (
+              <p className="text-center text-xs font-semibold text-(--success)">
+                Pagando en línea: ${payNowTotal.toLocaleString()}{" "}
+                <span className="font-normal text-(--text-muted)">
+                  (ahorras ${(product.price * qty - payNowTotal).toLocaleString()})
+                </span>
+              </p>
+            )}
+            {showCod && (
+              <button
+                onClick={() => go("cod")}
+                disabled={soldOut}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-(--cta-primary) py-3 font-semibold text-(--cta-primary) transition hover:bg-(--bg-soft) disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              >
+                <BanknotesIcon className="h-5 w-5" />
+                Pago contra entrega
+              </button>
+            )}
             <button
               onClick={handleAddToCart}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-(--cta-primary) py-3 font-semibold text-(--cta-primary) transition hover:bg-(--bg-soft) cursor-pointer"
+              disabled={soldOut}
+              className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold text-(--text-muted) transition hover:bg-(--bg-soft) disabled:opacity-50 cursor-pointer"
             >
               <ShoppingCartIcon className="h-5 w-5" />
               {v.addToCart}
@@ -249,6 +299,55 @@ export default function ProductInfo({ product, category }) {
           )}
         </div>
       </aside>
+
+      {/* ---------- Barra de compra FIJA en móvil (muy visible) ---------- */}
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-(--border-soft) bg-(--bg-page)/95 px-3 py-2.5 shadow-[0_-6px_20px_-8px_rgba(0,0,0,0.25)] backdrop-blur lg:hidden">
+        {soldOut ? (
+          <div className="w-full rounded-xl bg-(--bg-soft) py-3 text-center text-sm font-semibold text-(--text-muted)">
+            Sin stock por ahora
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            {showOnline && (
+              <button
+                onClick={() => go("online")}
+                className="relative flex flex-1 flex-col items-center justify-center rounded-xl bg-(--cta-primary) py-2.5 font-bold text-white shadow-lg shadow-(--cta-primary)/40 transition active:scale-[0.98] animate-cta-glow"
+              >
+                <span className="flex items-center gap-1.5 text-[15px] leading-none">
+                  <BoltIcon className="h-4 w-4" />
+                  Pagar ahora
+                  {discountPct > 0 && (
+                    <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[11px] font-extrabold">
+                      -{discountPct}%
+                    </span>
+                  )}
+                </span>
+                {discountPct > 0 && (
+                  <span className="mt-0.5 text-[11px] font-medium leading-none text-white/90">
+                    ${payNowTotal.toLocaleString()}
+                  </span>
+                )}
+              </button>
+            )}
+            {showCod && (
+              <button
+                onClick={() => go("cod")}
+                className={`flex ${
+                  showOnline ? "flex-1" : "flex-1"
+                } flex-col items-center justify-center rounded-xl border-2 border-(--cta-primary) py-2.5 font-semibold text-(--cta-primary) transition active:scale-[0.98]`}
+              >
+                <span className="flex items-center gap-1.5 text-[15px] leading-none">
+                  <BanknotesIcon className="h-4 w-4" />
+                  Contra entrega
+                </span>
+                <span className="mt-0.5 text-[11px] font-medium leading-none text-(--text-muted)">
+                  ${(product.price * qty).toLocaleString()}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -37,17 +37,22 @@ export default function CheckoutSummary() {
     needsAddress,
     subtotal,
     shipping,
+    shippingIncluded,
+    discountAmount,
+    discountPercent,
   } = useCheckout();
   const v = useVertical();
 
   const cost = shipping.cost;
   const label = shipping.label;
   const message = shipping.message;
-  const total = subtotal + cost;
+  const total = Math.max(0, subtotal + cost - (discountAmount || 0));
   // Domicilio a domicilio (shipping/local_delivery) muestra su costo; los demás
-  // (pickup/dine_in) muestran su etiqueta sin cobro.
+  // (pickup/dine_in) muestran su etiqueta sin cobro. Con envío incluido en el
+  // precio no se muestra costo de envío.
   const chargesShipping =
-    deliveryMethod === "shipping" || deliveryMethod === "local_delivery";
+    !shippingIncluded &&
+    (deliveryMethod === "shipping" || deliveryMethod === "local_delivery");
   const deliveryRowLabel = DELIVERY_ROW[deliveryMethod]; // undefined en dine_in
 
   const { valid, errors } = isFormValid();
@@ -110,6 +115,25 @@ export default function CheckoutSummary() {
               <span className="font-medium text-(--success)">Gratis</span>
             </div>
           ) : null}
+
+          {shippingIncluded && (
+            <div className="flex justify-between">
+              <span className="text-(--text-muted)">Envío</span>
+              <span className="font-medium text-(--success)">Incluido</span>
+            </div>
+          )}
+
+          {discountAmount > 0 && (
+            <div className="flex justify-between">
+              <span className="text-(--success)">
+                Descuento por pago en línea
+                {discountPercent > 0 ? ` (-${discountPercent}%)` : ""}
+              </span>
+              <span className="font-medium text-(--success)">
+                -${discountAmount.toLocaleString()}
+              </span>
+            </div>
+          )}
         </div>
 
         <hr className="my-4 border-(--border-soft)" />

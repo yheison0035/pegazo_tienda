@@ -57,7 +57,8 @@ export default function ProductPage({ category, productSlug, initialProduct = nu
 
   return (
     <>
-      <main className="bg-(--bg-soft)">
+      {/* pb en móvil: deja espacio para la barra de compra fija (lg:hidden). */}
+      <main className="bg-(--bg-soft) pb-24 lg:pb-0">
         <Container>
           <SectionWrapper>
             <div className="pt-8">

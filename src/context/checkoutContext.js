@@ -12,6 +12,7 @@ import useVertical from "@/hooks/useVertical";
 import { useWebsiteContext } from "@/context/websiteContext";
 import { useCart } from "@/context/cartContext";
 import { availableDeliveryModes, shippingFor } from "@/utils/shipping";
+import { onlineDiscountAmount } from "@/utils/checkoutPricing";
 import { quoteShipping } from "@/lib/utils/api/routes/shipping";
 
 const CheckoutContext = createContext(null);
@@ -24,6 +25,14 @@ export function CheckoutProvider({ children, wompiReady = false }) {
   const { website } = useWebsiteContext();
   // Envíos configurados por el dueño (si los hay).
   const storeShipping = website?.company?.storeShipping || null;
+  // "El precio ya incluye el envío": se ocultan los tipos de envío/transportadoras
+  // y no se cobra envío (el precio del producto ya lo incluye).
+  const shippingIncluded = storeShipping?.shippingIncluded === true;
+  // % de descuento por pagar en línea (incentivo al prepago). 0 = sin descuento.
+  const discountPercent = Math.max(
+    0,
+    Math.min(100, Number(website?.company?.onlinePaymentDiscountPercent) || 0),
+  );
   // Modos de entrega disponibles: los que el dueño activó, o los del vertical.
   const modes = availableDeliveryModes(storeShipping, vertical.fulfillment);
 
@@ -58,8 +67,13 @@ export function CheckoutProvider({ children, wompiReady = false }) {
   const needsAddress =
     deliveryMethod === "shipping" || deliveryMethod === "local_delivery";
 
-  // Pago en línea seleccionado por defecto.
-  const [paymentMethod, setPaymentMethod] = useState("online");
+  // Método de pago: se preselecciona desde la URL (?payment=online|cod), que
+  // viene de los botones "Pagar ahora" / "Pago contra entrega" de la ficha de
+  // producto. Si no hay o es inválido, pago en línea por defecto.
+  const [paymentMethod, setPaymentMethod] = useState(() => {
+    const p = searchParams.get("payment");
+    return p === "cod" || p === "online" ? p : "online";
+  });
   const [isLocked, setIsLocked] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   // Campos "tocados" para validar en tiempo real (sin esperar al botón).
@@ -74,6 +88,7 @@ export function CheckoutProvider({ children, wompiReady = false }) {
   // "Domicilio local" usa la tarifa plana del dueño (mensajero propio), y
   // recoger/mesa no cobran. Así no se mezclan los modos de entrega.
   const carrierMode =
+    !shippingIncluded &&
     deliveryMethod === "shipping" &&
     Array.isArray(storeShipping?.carriers) &&
     storeShipping.carriers.some((c) => c && c.enabled !== false);
@@ -120,6 +135,21 @@ export function CheckoutProvider({ children, wompiReady = false }) {
 
   // Resultado de envío que consume el checkout (costo, tiempo, etiqueta).
   const shipping = (() => {
+    // Envío incluido en el precio: no se cobra ni se muestra costo de envío.
+    if (shippingIncluded) {
+      return {
+        mode: "included",
+        ready: true,
+        cost: 0,
+        free: true,
+        days: null,
+        carrierName: null,
+        options: [],
+        loading: false,
+        label: "Incluido",
+        message: "",
+      };
+    }
     if (carrierMode && needsAddress) {
       const opt =
         shippingOptions.find((o) => o.carrierId === selectedCarrierId) ||
@@ -196,13 +226,6 @@ export function CheckoutProvider({ children, wompiReady = false }) {
       /* ignore */
     }
   }, [formData]);
-
-  useEffect(() => {
-    const urlMethod = searchParams.get("payment");
-    if (urlMethod && !paymentMethod) {
-      setPaymentMethod(urlMethod);
-    }
-  }, []);
 
   useEffect(() => {
     // Solo sincroniza el método en la URL cuando se está EN el checkout. En otras
@@ -345,6 +368,15 @@ export function CheckoutProvider({ children, wompiReady = false }) {
         // Envío dinámico por transportadora
         subtotal,
         shipping,
+        shippingIncluded,
+        // Descuento por pago en línea (solo informativo en el front; el backend
+        // es la fuente de verdad del monto final).
+        discountPercent,
+        discountAmount: onlineDiscountAmount(
+          subtotal,
+          paymentMethod,
+          discountPercent,
+        ),
         selectedCarrierId,
         setSelectedCarrierId,
         paymentMethod,

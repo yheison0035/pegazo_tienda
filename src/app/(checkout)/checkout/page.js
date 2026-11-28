@@ -163,8 +163,11 @@ export default function CheckoutPage() {
             color: i.color || null,
           })),
           subtotal,
-          shippingCost,
-          total: subtotal + shippingCost,
+          shippingCost: order.shippingCost ?? shippingCost,
+          // Descuento por pago en línea (lo calcula el backend; aquí solo se muestra).
+          discountTotal: order.discountTotal ?? 0,
+          // Total = fuente de verdad del backend (subtotal + envío − descuento).
+          total: order.total ?? subtotal + shippingCost,
           store: getCompanyName(website),
         };
         sessionStorage.setItem("pegazo_last_order", JSON.stringify(summary));
@@ -173,9 +176,11 @@ export default function CheckoutPage() {
       }
 
       if (paymentMethod === "online") {
-        // El pedido ya existe: se paga con su código como referencia.
+        // El pedido ya existe: se paga con su código como referencia. El monto
+        // es el TOTAL que calculó el backend (incluye el descuento por pago en
+        // línea y el envío), para que lo cobrado cuadre con el pedido.
         await openWompiCheckout({
-          amount: subtotal + shippingCost,
+          amount: order.total ?? subtotal + shippingCost,
           reference: order.orderCode,
           customerEmail: formData.email,
           publicKey: company?.wompiPublicKey,
