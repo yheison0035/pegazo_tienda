@@ -22,6 +22,12 @@ export default function PaymentMethods({ value, onChange }) {
   // El pago en línea aparece aunque no haya Wompi configurado (ver nota arriba).
   const showOnline = hasConfig ? configured.includes("ONLINE") : true;
   const showCod = hasConfig ? configured.includes("COD") : true;
+
+  // % de descuento por pagar en línea (incentivo al prepago). 0 = sin descuento.
+  const discountPct = Math.max(
+    0,
+    Math.min(100, Number(company?.onlinePaymentDiscountPercent) || 0),
+  );
   // ADDI: el dueño puede habilitarlo en el CRM, pero aún no hay integración de
   // financiación operativa, así que todavía no se ofrece en el checkout.
 
@@ -44,8 +50,13 @@ export default function PaymentMethods({ value, onChange }) {
               onClick={() => onChange("online")}
               icon={<CreditCardIcon className="w-6 h-6" />}
               title="Pago en línea"
-              subtitle="Tarjeta, PSE, Nequi, Daviplata"
-              badge="Recomendado"
+              subtitle={
+                discountPct > 0
+                  ? `Tarjeta, PSE, Nequi, Daviplata · Ahorra ${discountPct}% pagando ahora`
+                  : "Tarjeta, PSE, Nequi, Daviplata"
+              }
+              badge={discountPct > 0 ? null : "Recomendado"}
+              discountPct={discountPct}
             />
           )}
 
@@ -64,7 +75,7 @@ export default function PaymentMethods({ value, onChange }) {
   );
 }
 
-function Option({ active, icon, title, subtitle, badge, onClick }) {
+function Option({ active, icon, title, subtitle, badge, discountPct = 0, onClick }) {
   return (
     <button
       type="button"
@@ -89,8 +100,13 @@ function Option({ active, icon, title, subtitle, badge, onClick }) {
       <div className="text-(--brand-primary)">{icon}</div>
 
       <div className="flex-1">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <p className="font-semibold">{title}</p>
+          {discountPct > 0 && (
+            <span className="rounded-full bg-(--cta-primary) px-2 py-0.5 text-[11px] font-extrabold text-white shadow-sm">
+              -{discountPct}% OFF
+            </span>
+          )}
           {badge && (
             <span className="rounded-full bg-(--success)/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-(--success)">
               {badge}
