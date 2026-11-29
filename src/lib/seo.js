@@ -8,6 +8,9 @@
 
 const COUNTRY = "CO";
 const CURRENCY = "COP";
+// Derecho de retracto en el comercio electrónico colombiano: 5 días hábiles.
+// El dueño puede ampliarlo con settings.returnDays.
+const DEFAULT_RETURN_DAYS = 5;
 
 // SEO por tipo de negocio (vertical): tipo de schema.org, una descripción
 // orientada al negocio y palabras clave. Todo se genera dinámicamente según el
@@ -276,6 +279,41 @@ export function buildBreadcrumbSchema(siteUrl, trail = []) {
   };
 }
 
+// Envío gratis para el schema: solo cuando la tienda marca "el precio ya incluye
+// el envío". En ese caso Google puede mostrar "Envío gratis" en el resultado. Si
+// la tienda cobra por transportadora, el costo depende del destino: se omite (no
+// se declara una tarifa que no es cierta).
+function productShippingDetails(website) {
+  const included = website?.company?.storeShipping?.shippingIncluded === true;
+  if (!included) return undefined;
+  return {
+    "@type": "OfferShippingDetails",
+    shippingRate: {
+      "@type": "MonetaryAmount",
+      value: 0,
+      currency: CURRENCY,
+    },
+    shippingDestination: {
+      "@type": "DefinedRegion",
+      addressCountry: COUNTRY,
+    },
+  };
+}
+
+// Política de devolución para el schema: retracto legal colombiano (5 días
+// hábiles) o el plazo que configure el dueño (settings.returnDays).
+function productReturnPolicy(website) {
+  const days = Number(website?.settings?.returnDays) || DEFAULT_RETURN_DAYS;
+  return {
+    "@type": "MerchantReturnPolicy",
+    applicableCountry: COUNTRY,
+    returnPolicyCategory:
+      "https://schema.org/MerchantReturnFiniteReturnWindow",
+    merchantReturnDays: days,
+    returnMethod: "https://schema.org/ReturnByMail",
+  };
+}
+
 export function buildProductSchema({ product, category, website, siteUrl }) {
   if (!product) return null;
 
@@ -300,6 +338,9 @@ export function buildProductSchema({ product, category, website, siteUrl }) {
     description: product.description,
     image: product.images,
     sku: String(product.id),
+    mpn: product.mpn || undefined,
+    gtin: product.gtin || product.barcode || undefined,
+    category: category ? humanize(category) : undefined,
     url,
     brand: product.brand
       ? { "@type": "Brand", name: product.brand }
@@ -315,6 +356,10 @@ export function buildProductSchema({ product, category, website, siteUrl }) {
         ? "https://schema.org/InStock"
         : "https://schema.org/OutOfStock",
       seller: { "@id": `${siteUrl}/#store` },
+      // Mejoras de "merchant listing" (habilitan datos de envío/devolución en el
+      // resultado de Google). Se incluyen solo cuando son ciertos.
+      shippingDetails: productShippingDetails(website),
+      hasMerchantReturnPolicy: productReturnPolicy(website),
     }),
   });
 }

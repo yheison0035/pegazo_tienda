@@ -127,6 +127,9 @@ export async function generateMetadata(props) {
     description,
     keywords: categoryKeywords(website, categoryName),
     alternates: { canonical: url },
+    // Categoría sin productos = página pobre: no se indexa (pero se siguen los
+    // enlaces). Cuando vuelve a tener stock, se indexa sola.
+    ...(total === 0 ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: `${categoryName} | ${name}`,
       description,

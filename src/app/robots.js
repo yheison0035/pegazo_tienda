@@ -10,7 +10,21 @@ export default async function robots() {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/*?*colors=", "/*?*brands=", "/*?*sort="],
+        disallow: [
+          "/api/",
+          // Páginas transaccionales / privadas (sin valor para buscadores).
+          "/checkout",
+          "/mi-cuenta",
+          "/editar",
+          "/restablecer",
+          // Resultados de búsqueda y filtros: generan URLs duplicadas/pobres.
+          // Se bloquean para concentrar la fuerza SEO en categorías y fichas.
+          "/*?*buscar=",
+          "/*?*colors=",
+          "/*?*brands=",
+          "/*?*sort=",
+          "/*?*page=",
+        ],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

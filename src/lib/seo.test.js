@@ -5,6 +5,7 @@ import {
   categoryKeywords,
   productKeywords,
   storeH1,
+  buildProductSchema,
 } from "./seo";
 
 const website = (over = {}) => ({
@@ -94,5 +95,62 @@ describe("seo · H1 de la home", () => {
 
   it("sin website usa un nombre genérico", () => {
     expect(storeH1(undefined)).toBe("Tienda online");
+  });
+});
+
+describe("seo · schema de producto (rich snippets)", () => {
+  const product = {
+    id: 42,
+    name: "Smart TV 50",
+    slug: "smart-tv-50",
+    price: 1500000,
+    images: ["https://cdn/x.jpg"],
+    brand: "Samsung",
+    colors: [{ stock: 3 }],
+  };
+  const args = (over = {}) => ({
+    product,
+    category: "televisores",
+    siteUrl: "https://tienda.co",
+    website: website(over),
+    ...over.args,
+  });
+
+  it("incluye marca, categoría humanizada, precio y disponibilidad", () => {
+    const s = buildProductSchema(args());
+    expect(s["@type"]).toBe("Product");
+    expect(s.brand).toEqual({ "@type": "Brand", name: "Samsung" });
+    expect(s.category).toBe("Televisores");
+    expect(s.offers.price).toBe(1500000);
+    expect(s.offers.availability).toBe("https://schema.org/InStock");
+  });
+
+  it("declara envío gratis SOLO si el precio incluye el envío", () => {
+    const withIncluded = buildProductSchema(
+      args({ company: { storeShipping: { shippingIncluded: true } } }),
+    );
+    expect(withIncluded.offers.shippingDetails?.shippingRate?.value).toBe(0);
+
+    const withoutIncluded = buildProductSchema(args());
+    expect(withoutIncluded.offers.shippingDetails).toBeUndefined();
+  });
+
+  it("incluye política de devolución (retracto 5 días por defecto)", () => {
+    const s = buildProductSchema(args());
+    expect(s.offers.hasMerchantReturnPolicy.merchantReturnDays).toBe(5);
+    expect(s.offers.hasMerchantReturnPolicy.applicableCountry).toBe("CO");
+  });
+
+  it("respeta el plazo de devolución configurado por el dueño", () => {
+    const s = buildProductSchema(args({ settings: { returnDays: 30 } }));
+    expect(s.offers.hasMerchantReturnPolicy.merchantReturnDays).toBe(30);
+  });
+
+  it("marca agotado cuando no hay stock", () => {
+    const s = buildProductSchema({
+      ...args(),
+      product: { ...product, colors: [{ stock: 0 }] },
+    });
+    expect(s.offers.availability).toBe("https://schema.org/OutOfStock");
   });
 });

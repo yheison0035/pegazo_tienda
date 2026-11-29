@@ -21,11 +21,17 @@ export default async function sitemap() {
 
   const now = new Date();
 
-  const staticPages = ["", "/novedades", "/ofertas"].map((page) => ({
-    url: `${baseUrl}${page}`,
+  // Home + listados especiales (se resuelven como categorías virtuales).
+  const staticPages = [
+    { path: "", priority: 1 },
+    { path: "/novedades", priority: 0.9 },
+    { path: "/ofertas", priority: 0.9 },
+    { path: "/mas-vendidos", priority: 0.9 },
+  ].map(({ path, priority }) => ({
+    url: `${baseUrl}${path}`,
     lastModified: now,
     changeFrequency: "daily",
-    priority: 1,
+    priority,
   }));
 
   /** CATEGORÍAS */
@@ -59,7 +65,9 @@ export default async function sitemap() {
         url: `${baseUrl}/${product.category}/${product.slug}`,
         lastModified: product.updatedAt ? new Date(product.updatedAt) : now,
         changeFrequency: "weekly",
-        priority: 0.9,
+        priority: 0.8,
+        // Sitemap de imágenes: la ficha entra también en Google Imágenes.
+        ...(product.image ? { images: [product.image] } : {}),
       }));
   } catch (error) {
     console.error("Sitemap products error:", error);
