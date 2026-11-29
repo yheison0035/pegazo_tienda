@@ -9,6 +9,7 @@ import {
 import {
   buildBreadcrumbSchema,
   buildItemListSchema,
+  categoryKeywords,
   humanize,
   siteDescription,
   siteName,
@@ -69,6 +70,10 @@ export default async function CatalogPage(props) {
       <JsonLd schema={breadcrumb} />
       <JsonLd schema={itemList} />
 
+      {/* H1 de la categoría: señal on-page clave para buscadores. Va sr-only
+          para no alterar el diseño (las migas ya muestran la categoría). */}
+      <h1 className="sr-only">{name}</h1>
+
       <CatalogClient category={category} initialCatalog={catalog} />
 
       {categoryDescription && (
@@ -120,6 +125,7 @@ export async function generateMetadata(props) {
     // El layout raíz añade el nombre del sitio con su plantilla "%s | Sitio".
     title: categoryName,
     description,
+    keywords: categoryKeywords(website, categoryName),
     alternates: { canonical: url },
     openGraph: {
       title: `${categoryName} | ${name}`,

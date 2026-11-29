@@ -9,6 +9,7 @@ import {
   buildBreadcrumbSchema,
   buildProductSchema,
   humanize,
+  productKeywords,
   siteDescription,
   siteName,
 } from "@/lib/seo";
@@ -99,6 +100,7 @@ export async function generateMetadata(props) {
     // El layout raíz añade el nombre del sitio con su plantilla "%s | Sitio".
     title: productName,
     description,
+    keywords: productKeywords(website, { product, category }),
     alternates: { canonical: url },
     openGraph: {
       title: `${productName} | ${name}`,

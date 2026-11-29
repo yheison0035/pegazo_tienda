@@ -71,13 +71,92 @@ export function siteDescription(website) {
   return `Compra online en ${siteName(website)} con envíos a todo el país.`;
 }
 
-// Palabras clave por vertical + el nombre del negocio.
+// Quita duplicados y vacíos conservando el orden (sin distinguir mayúsculas).
+function dedupe(list) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of list) {
+    const key = (raw ?? "").toString().trim();
+    if (!key) continue;
+    const low = key.toLowerCase();
+    if (seen.has(low)) continue;
+    seen.add(low);
+    out.push(key);
+  }
+  return out;
+}
+
+// Palabras clave de UBICACIÓN (SEO local): ciudad y departamento del negocio, si
+// configuró un local. Potencia búsquedas tipo "<producto> en <ciudad>".
+export function locationKeywords(website) {
+  const local = website?.settings?.ecommerceLocal;
+  const city = local?.city?.toString().trim();
+  const dept = local?.department?.toString().trim();
+  const out = [];
+  if (city) out.push(city);
+  if (dept && dept.toLowerCase() !== (city || "").toLowerCase()) out.push(dept);
+  return out;
+}
+
+// Palabras clave por vertical + ubicación + el nombre del negocio (home).
 export function siteKeywords(website) {
   const v = verticalSeo(website);
   const base = v?.keywords ? [...v.keywords] : ["tienda online", "comprar online"];
   const name = siteName(website);
   if (name) base.push(name);
-  return base;
+  for (const loc of locationKeywords(website)) {
+    base.push(loc);
+    if (v?.label) base.push(`${v.label} ${loc}`);
+  }
+  return dedupe(base);
+}
+
+// Palabras clave de una CATEGORÍA: el nombre de la categoría con intención de
+// compra + ubicación + vertical + negocio. Long-tail que es la que posiciona.
+export function categoryKeywords(website, categoryName) {
+  const out = [];
+  const cat = (categoryName || "").toString().trim();
+  if (cat) {
+    out.push(cat);
+    out.push(`comprar ${cat.toLowerCase()}`);
+    out.push(`${cat.toLowerCase()} online`);
+    for (const loc of locationKeywords(website)) out.push(`${cat} ${loc}`);
+  }
+  const v = verticalSeo(website);
+  if (v?.keywords) out.push(...v.keywords);
+  const name = siteName(website);
+  if (name) out.push(name);
+  return dedupe(out);
+}
+
+// Palabras clave de un PRODUCTO: nombre + marca + categoría + intención de compra
+// + ubicación. Son las que capturan las búsquedas específicas que más convierten.
+export function productKeywords(website, { product, category } = {}) {
+  const out = [];
+  const pName = (product?.name || "").toString().trim();
+  if (pName) {
+    out.push(pName);
+    out.push(`comprar ${pName.toLowerCase()}`);
+    for (const loc of locationKeywords(website)) out.push(`${pName} ${loc}`);
+  }
+  const brand = (product?.brand || "").toString().trim();
+  if (brand) {
+    out.push(brand);
+    if (category) out.push(`${brand} ${humanize(category)}`.trim());
+  }
+  if (category) out.push(humanize(category));
+  const v = verticalSeo(website);
+  if (v?.keywords) out.push(...v.keywords.slice(0, 3));
+  const name = siteName(website);
+  if (name) out.push(name);
+  return dedupe(out);
+}
+
+// Encabezado H1 de la home (accesibilidad + SEO): nombre del negocio + vertical.
+export function storeH1(website) {
+  const name = siteName(website);
+  const v = verticalSeo(website);
+  return v?.label ? `${name} · ${v.label}` : name;
 }
 
 // Tipo de negocio en schema.org según la vertical (default: Store).
