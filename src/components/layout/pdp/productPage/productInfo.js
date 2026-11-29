@@ -52,6 +52,10 @@ export default function ProductInfo({ product, category }) {
 
   const shipCfg = website?.company?.storeShipping?.shipping;
   const freeFrom = shipCfg?.freeFrom ?? FREE_SHIPPING_FROM;
+  // "El precio ya incluye el envío": no se muestra ningún umbral de envío gratis,
+  // solo el mensaje claro de que el envío va incluido.
+  const shippingIncluded =
+    website?.company?.storeShipping?.shippingIncluded === true;
   const freeShipping = freeFrom != null && product.price * qty >= freeFrom;
   const savings =
     product.oldPrice && product.oldPrice > product.price
@@ -180,15 +184,25 @@ export default function ProductInfo({ product, category }) {
       {/* ---------- Caja de compra (derecha, estilo Mercado Libre) ---------- */}
       <aside className="w-full lg:w-80 lg:flex-none lg:sticky lg:top-24">
         <div className="rounded-2xl border border-(--border-soft) bg-(--bg-page) p-4 shadow-(--shadow-sm) space-y-4">
-          {v.fulfillment.includes("shipping") && freeFrom != null && (
+          {shippingIncluded ? (
             <div className="flex items-start gap-2 text-sm">
               <TruckIcon className="h-5 w-5 flex-none text-(--success)" />
-              <span className={freeShipping ? "text-(--success) font-medium" : "text-(--text-muted)"}>
-                {freeShipping
-                  ? "Envío gratis"
-                  : `Envío gratis desde $${freeFrom.toLocaleString()}`}
+              <span className="font-medium text-(--success)">
+                Envío incluido en el precio
               </span>
             </div>
+          ) : (
+            v.fulfillment.includes("shipping") &&
+            freeFrom != null && (
+              <div className="flex items-start gap-2 text-sm">
+                <TruckIcon className="h-5 w-5 flex-none text-(--success)" />
+                <span className={freeShipping ? "text-(--success) font-medium" : "text-(--text-muted)"}>
+                  {freeShipping
+                    ? "Envío gratis"
+                    : `Envío gratis desde $${freeFrom.toLocaleString()}`}
+                </span>
+              </div>
+            )
           )}
 
           <div>
@@ -230,25 +244,28 @@ export default function ProductInfo({ product, category }) {
           )}
           {error && <p className="text-xs font-medium text-(--danger)">{error}</p>}
 
-          {/* Acciones */}
+          {/* Acciones.
+              En móvil los botones de PAGO viven solo en la barra flotante
+              inferior (evita botones duplicados); aquí quedan ocultos con
+              `hidden lg:flex`. "Agregar al carrito" sí permanece estático. */}
           <div className="space-y-2.5 pt-1">
             {showOnline && (
               <button
                 onClick={() => go("online")}
                 disabled={soldOut}
-                className="relative flex w-full items-center justify-center gap-2 rounded-xl bg-(--cta-primary) py-3.5 font-bold text-white shadow-lg shadow-(--cta-primary)/30 transition hover:bg-(--cta-primary-hover) disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer animate-cta-pulse"
+                className="relative hidden w-full items-center justify-center gap-2 rounded-xl bg-(--cta-primary) py-3.5 font-bold text-white shadow-lg shadow-(--cta-primary)/30 transition hover:bg-(--cta-primary-hover) disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer animate-cta-pulse lg:flex"
               >
                 <BoltIcon className="h-5 w-5" />
                 Pagar ahora
                 {discountPct > 0 && (
-                  <span className="rounded-full bg-white/25 px-2 py-0.5 text-xs font-extrabold">
-                    -{discountPct}%
+                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-extrabold text-(--cta-primary) shadow-sm">
+                    -{discountPct}% OFF
                   </span>
                 )}
               </button>
             )}
             {showOnline && discountPct > 0 && !soldOut && (
-              <p className="text-center text-xs font-semibold text-(--success)">
+              <p className="hidden text-center text-xs font-semibold text-(--success) lg:block">
                 Pagando en línea: ${payNowTotal.toLocaleString()}{" "}
                 <span className="font-normal text-(--text-muted)">
                   (ahorras ${(product.price * qty - payNowTotal).toLocaleString()})
@@ -259,7 +276,7 @@ export default function ProductInfo({ product, category }) {
               <button
                 onClick={() => go("cod")}
                 disabled={soldOut}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-(--cta-primary) py-3 font-semibold text-(--cta-primary) transition hover:bg-(--bg-soft) disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                className="hidden w-full items-center justify-center gap-2 rounded-xl border-2 border-(--cta-primary) py-3 font-semibold text-(--cta-primary) transition hover:bg-(--bg-soft) disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer lg:flex"
               >
                 <BanknotesIcon className="h-5 w-5" />
                 Pago contra entrega
@@ -268,7 +285,7 @@ export default function ProductInfo({ product, category }) {
             <button
               onClick={handleAddToCart}
               disabled={soldOut}
-              className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold text-(--text-muted) transition hover:bg-(--bg-soft) disabled:opacity-50 cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-(--border-soft) py-3 text-sm font-semibold text-(--text-primary) transition hover:bg-(--bg-soft) disabled:opacity-50 cursor-pointer"
             >
               <ShoppingCartIcon className="h-5 w-5" />
               {v.addToCart}
@@ -317,8 +334,8 @@ export default function ProductInfo({ product, category }) {
                   <BoltIcon className="h-4 w-4" />
                   Pagar ahora
                   {discountPct > 0 && (
-                    <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[11px] font-extrabold">
-                      -{discountPct}%
+                    <span className="rounded-full bg-white px-1.5 py-0.5 text-[11px] font-extrabold text-(--cta-primary) shadow-sm">
+                      -{discountPct}% OFF
                     </span>
                   )}
                 </span>

@@ -37,7 +37,10 @@ export default function CartSummary({ onClose }) {
     estimateMode,
     subtotal,
   );
-  const shippingCost = carrierMode ? 0 : legacyShippingCost;
+  // Si el dueño marcó "el precio ya incluye el envío", no se cobra ni se muestra
+  // ningún estimado de envío (estilo Shopify: precio final claro para el cliente).
+  const shippingIncluded = storeShipping?.shippingIncluded === true;
+  const shippingCost = shippingIncluded ? 0 : carrierMode ? 0 : legacyShippingCost;
   const total = subtotal + shippingCost;
 
   // Ahorro total (suma de descuentos por precio anterior).
@@ -92,7 +95,7 @@ Quedo atento para finalizar el pedido.`;
   return (
     <div className="shrink-0 border-t border-(--border-soft) bg-(--bg-page)">
       {/* Barra de envío gratis */}
-      {hasFreeShipping && (
+      {hasFreeShipping && !shippingIncluded && (
         <div className="px-4 pt-3">
           <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-(--text-secondary)">
             <TruckIcon className="h-4 w-4 flex-none text-(--success)" />
@@ -141,26 +144,33 @@ Quedo atento para finalizar el pedido.`;
             </div>
           )}
 
-          <div className="flex justify-between gap-3 text-sm text-(--text-secondary)">
-            <span>Envío estimado</span>
-            {carrierMode && !reachedFree ? (
-              <span className="text-right text-xs text-(--text-muted)">
-                Se calcula por tu ciudad en el pago
-              </span>
-            ) : (
-              <span
-                className={`font-medium ${
-                  shippingCost === 0
-                    ? "text-(--success)"
-                    : "text-(--text-primary)"
-                }`}
-              >
-                {shippingCost === 0
-                  ? "Gratis"
-                  : `$${shippingCost.toLocaleString()}`}
-              </span>
-            )}
-          </div>
+          {shippingIncluded ? (
+            <div className="flex justify-between gap-3 text-sm">
+              <span className="text-(--text-secondary)">Envío</span>
+              <span className="font-semibold text-(--success)">Incluido</span>
+            </div>
+          ) : (
+            <div className="flex justify-between gap-3 text-sm text-(--text-secondary)">
+              <span>Envío estimado</span>
+              {carrierMode && !reachedFree ? (
+                <span className="text-right text-xs text-(--text-muted)">
+                  Se calcula por tu ciudad en el pago
+                </span>
+              ) : (
+                <span
+                  className={`font-medium ${
+                    shippingCost === 0
+                      ? "text-(--success)"
+                      : "text-(--text-primary)"
+                  }`}
+                >
+                  {shippingCost === 0
+                    ? "Gratis"
+                    : `$${shippingCost.toLocaleString()}`}
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Total */}
@@ -200,7 +210,11 @@ Quedo atento para finalizar el pedido.`;
         {/* Confianza */}
         <div className="flex items-center justify-center gap-1.5 text-[11px] text-(--text-muted)">
           <ShieldCheckIcon className="h-3.5 w-3.5 flex-none" />
-          <span>Compra protegida · El envío se confirma en el pago</span>
+          <span>
+            {shippingIncluded
+              ? "Compra protegida · Envío incluido en el precio"
+              : "Compra protegida · El envío se confirma en el pago"}
+          </span>
         </div>
       </div>
     </div>
