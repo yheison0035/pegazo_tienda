@@ -5,14 +5,32 @@ import ProductImage from "@/components/ui/productImage";
 import FavoriteButton from "@/components/ui/favoriteButton";
 import { isOutOfStock } from "@/utils/stock";
 
+// Resalta en el nombre la parte que coincide con lo buscado (como ML).
+function highlight(name, term) {
+  const t = String(term || "").trim();
+  if (!t) return name;
+  const i = name.toLowerCase().indexOf(t.toLowerCase());
+  if (i === -1) return name;
+  return (
+    <>
+      {name.slice(0, i)}
+      <mark className="bg-transparent font-bold text-(--brand-accent)">
+        {name.slice(i, i + t.length)}
+      </mark>
+      {name.slice(i + t.length)}
+    </>
+  );
+}
+
 // Fila de resultado del buscador: limpia y 100% clickeable (lleva al producto).
-export default function SearchItem({ product }) {
+export default function SearchItem({ product, term, onPick }) {
   const soldOut = isOutOfStock(product);
 
   return (
     <Link
       href={`/${product.category}/${product.slug}`}
       prefetch
+      onClick={() => onPick?.(product.name)}
       className="group flex items-center gap-4 border-b border-(--border-soft) px-4 py-3 transition last:border-0 hover:bg-(--bg-soft)"
     >
       {/* Imagen */}
@@ -33,7 +51,7 @@ export default function SearchItem({ product }) {
       {/* Info */}
       <div className="min-w-0 flex-1">
         <h3 className="line-clamp-1 text-sm font-medium text-(--text-primary) transition group-hover:text-(--brand-accent)">
-          {product.name}
+          {highlight(product.name, term)}
         </h3>
         {product.brand && (
           <p className="line-clamp-1 text-xs text-(--text-muted)">
