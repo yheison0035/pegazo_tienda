@@ -12,13 +12,16 @@ export const dynamic = "force-dynamic";
 // Cloudinary, usa sus transformaciones para obtener un PNG cuadrado con fondo
 // blanco del tamaño pedido (y, para "maskable", con zona segura de ~10%). Si no
 // es de Cloudinary, devuelve el logo tal cual.
-function iconUrl(logo, size, { maskable = false } = {}) {
-  const isCloudinary =
+function isCloudinaryLogo(logo) {
+  return (
     typeof logo === "string" &&
     logo.includes("res.cloudinary.com") &&
-    logo.includes("/upload/");
+    logo.includes("/upload/")
+  );
+}
 
-  if (!isCloudinary) return logo;
+function iconUrl(logo, size, { maskable = false } = {}) {
+  if (!isCloudinaryLogo(logo)) return logo;
 
   const transform = maskable
     ? // Primero encaja el logo en el ~80% y luego rellena hasta el tamaño final
@@ -26,6 +29,15 @@ function iconUrl(logo, size, { maskable = false } = {}) {
       `c_pad,b_white,w_${Math.round(size * 0.8)},h_${Math.round(size * 0.8)},f_png/c_pad,b_white,w_${size},h_${size}`
     : `c_pad,b_white,w_${size},h_${size},f_png`;
 
+  return logo.replace("/upload/", `/upload/${transform}/`);
+}
+
+// "Screenshot" de marca: el logo centrado sobre fondo blanco en formato de
+// pantalla (móvil o escritorio). Enriquece el diálogo de instalación de Chrome.
+// Solo con logos de Cloudinary (que permiten generar la imagen al vuelo).
+function screenshotUrl(logo, w, h) {
+  if (!isCloudinaryLogo(logo)) return null;
+  const transform = `c_fit,h_${Math.round(h * 0.28)},f_png/c_pad,b_white,w_${w},h_${h}`;
   return logo.replace("/upload/", `/upload/${transform}/`);
 }
 
@@ -45,6 +57,55 @@ export default async function manifest() {
     company?.primaryColor || theme.tokens["--brand-primary"] || "#111111";
 
   const logo = getLogo(website); // URL del logo o "/logo.png" de respaldo
+  const shortcutIcon = [
+    { src: iconUrl(logo, 96), sizes: "96x96", type: "image/png" },
+  ];
+
+  // Atajos del ícono de la app (mantener pulsado en Android / clic derecho en
+  // escritorio). Apuntan a secciones reales de la tienda.
+  const shortcuts = [
+    {
+      name: "Ofertas",
+      short_name: "Ofertas",
+      url: "/ofertas",
+      icons: shortcutIcon,
+    },
+    {
+      name: "Novedades",
+      short_name: "Novedades",
+      url: "/novedades",
+      icons: shortcutIcon,
+    },
+    {
+      name: "Lo más vendido",
+      short_name: "Más vendido",
+      url: "/mas-vendidos",
+      icons: shortcutIcon,
+    },
+    {
+      name: "Mi cuenta",
+      short_name: "Mi cuenta",
+      url: "/mi-cuenta",
+      icons: shortcutIcon,
+    },
+  ];
+
+  const screenshots = [
+    screenshotUrl(logo, 1080, 1920) && {
+      src: screenshotUrl(logo, 1080, 1920),
+      sizes: "1080x1920",
+      type: "image/png",
+      form_factor: "narrow",
+      label: `${name} — compra online`,
+    },
+    screenshotUrl(logo, 1920, 1080) && {
+      src: screenshotUrl(logo, 1920, 1080),
+      sizes: "1920x1080",
+      type: "image/png",
+      form_factor: "wide",
+      label: `${name} — compra online`,
+    },
+  ].filter(Boolean);
 
   return {
     name,
@@ -60,6 +121,8 @@ export default async function manifest() {
     lang: "es-CO",
     dir: "ltr",
     categories: ["shopping"],
+    shortcuts,
+    screenshots,
     icons: [
       {
         src: iconUrl(logo, 192),
