@@ -59,6 +59,14 @@ export async function generateMetadata() {
 
     applicationName: siteName(website),
 
+    // PWA: iOS no usa el manifest para el modo app; estos ajustes permiten que,
+    // al "Añadir a inicio", se abra a pantalla completa con el nombre correcto.
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: siteName(website),
+    },
+
     alternates: {
       canonical: siteUrl,
     },
