@@ -8,6 +8,7 @@ import {
   TruckIcon,
   BoltIcon,
   BanknotesIcon,
+  ArrowLeftIcon,
 } from "@heroicons/react/24/outline";
 import { useWebsiteContext } from "@/context/websiteContext";
 import useVertical from "@/hooks/useVertical";
@@ -224,6 +225,16 @@ export default function CartSummary({ onClose }) {
             Finalizar compra
           </Link>
         )}
+
+        {/* Seguir comprando — cierra el carrito y vuelve a la tienda */}
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-(--border-soft) py-2.5 text-sm font-semibold text-(--text-secondary) transition hover:bg-(--bg-soft) cursor-pointer"
+        >
+          <ArrowLeftIcon className="h-4 w-4" />
+          Seguir comprando
+        </button>
 
         {/* Confianza */}
         <div className="flex items-center justify-center gap-1.5 text-[11px] text-(--text-muted)">
