@@ -29,6 +29,7 @@ export default function SearchPanel({
   recent,
   onRemoveRecent,
   onClearRecent,
+  embedded = false,
 }) {
   const { getBestSellers, getOffers, getNews } = useSections();
   const { getCategories } = useCategories();
@@ -66,8 +67,12 @@ export default function SearchPanel({
   const offers = (data?.offers || []).slice(0, 4);
   const news = (data?.news || []).slice(0, 4);
 
+  const wrap = embedded
+    ? "w-full rounded-2xl border border-(--border-soft) bg-(--bg-page)"
+    : "absolute top-full z-999 mt-2 max-h-[75vh] w-full overflow-y-auto rounded-2xl border border-(--border-soft) bg-(--bg-page) shadow-(--shadow-lg)";
+
   return (
-    <div className="absolute top-full z-999 mt-2 max-h-[75vh] w-full overflow-y-auto rounded-2xl border border-(--border-soft) bg-(--bg-page) shadow-(--shadow-lg)">
+    <div className={wrap}>
       {/* Búsquedas recientes */}
       {recent.length > 0 && (
         <section className="px-4 pt-4">

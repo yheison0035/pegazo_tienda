@@ -2,6 +2,7 @@
 
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { mapSearchProduct } from "@/utils/mapSearchProduct";
+import { buildSuggestions } from "@/utils/searchSuggestions";
 import SearchItem from "./searchItem";
 
 export default function SearchResults({
@@ -12,12 +13,36 @@ export default function SearchResults({
   activeIndex = -1,
   onHoverItem,
   onPick,
+  onPickTerm,
+  embedded = false,
 }) {
   const shown = results.slice(0, 8);
   const more = results.length - shown.length;
+  const suggestions = buildSuggestions(results, term);
+
+  const wrap = embedded
+    ? "w-full overflow-hidden rounded-2xl border border-(--border-soft) bg-(--bg-page)"
+    : "absolute top-full z-999 mt-2 w-full overflow-hidden rounded-2xl border border-(--border-soft) bg-(--bg-page) shadow-(--shadow-lg)";
 
   return (
-    <div className="absolute top-full z-999 mt-2 w-full overflow-hidden rounded-2xl border border-(--border-soft) bg-(--bg-page) shadow-(--shadow-lg)">
+    <div className={wrap}>
+      {/* Sugerencias de términos (autocompletar) */}
+      {suggestions.length > 0 && (
+        <div className="flex flex-wrap gap-2 border-b border-(--border-soft) px-4 py-2.5">
+          {suggestions.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => onPickTerm?.(s)}
+              className="flex items-center gap-1 rounded-full bg-(--bg-soft) px-3 py-1 text-xs font-medium text-(--text-secondary) transition hover:bg-(--brand-accent)/10 hover:text-(--brand-accent) cursor-pointer"
+            >
+              <MagnifyingGlassIcon className="h-3.5 w-3.5" />
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="flex items-center justify-between border-b border-(--border-soft) bg-(--bg-soft) px-4 py-2.5">
         <span className="text-xs font-semibold uppercase tracking-wide text-(--text-muted)">
           Productos
