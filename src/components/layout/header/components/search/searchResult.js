@@ -9,6 +9,8 @@ export default function SearchResults({
   loading,
   searched,
   term,
+  activeIndex = -1,
+  onHoverItem,
   onPick,
 }) {
   const shown = results.slice(0, 8);
@@ -58,11 +60,13 @@ export default function SearchResults({
       {/* Resultados */}
       {results.length > 0 && (
         <div className="max-h-[70vh] overflow-y-auto">
-          {shown.map((product) => (
+          {shown.map((product, i) => (
             <SearchItem
               key={product.id}
               product={mapSearchProduct(product)}
               term={term}
+              active={i === activeIndex}
+              onHover={() => onHoverItem?.(i)}
               onPick={onPick}
             />
           ))}

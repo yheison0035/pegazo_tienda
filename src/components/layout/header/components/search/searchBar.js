@@ -6,6 +6,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { useState, useEffect, useRef, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import useProducts from "@/lib/utils/api/hooks/useProducts";
 import useRecentSearches from "@/hooks/useRecentSearches";
 import useVoiceSearch from "@/hooks/useVoiceSearch";
@@ -17,14 +18,19 @@ export default function SearchBar() {
   const [results, setResults] = useState([]);
   const [open, setOpen] = useState(false);
   const [searched, setSearched] = useState(false); // ya corrió una búsqueda
+  const [activeIndex, setActiveIndex] = useState(-1); // fila marcada con teclado
 
   const { searchProducts, loading } = useProducts();
   const { recent, add, remove, clear } = useRecentSearches();
+  const router = useRouter();
   const containerRef = useRef(null);
   const inputRef = useRef(null);
 
   const term = query.trim();
   const typing = term.length >= 2;
+
+  // Lista navegable con teclado (las mismas filas que se muestran: máx. 8).
+  const navItems = results.slice(0, 8);
 
   // Búsqueda por voz: al dictar, llena el input (el efecto de abajo busca).
   const handleVoice = useCallback((text) => {
@@ -70,6 +76,37 @@ export default function SearchBar() {
       clearTimeout(id);
     };
   }, [term, typing, searchProducts]);
+
+  // Al cambiar lo escrito o los resultados, se reinicia la fila marcada.
+  useEffect(() => {
+    setActiveIndex(-1);
+  }, [term, results]);
+
+  // Teclado sobre los resultados: ↑ ↓ para moverse, Enter para abrir el
+  // producto marcado (si no hay ninguno marcado, Enter envía la búsqueda).
+  const onInputKeyDown = useCallback(
+    (e) => {
+      if (!typing || navItems.length === 0) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setOpen(true);
+        setActiveIndex((i) => (i + 1) % navItems.length);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setOpen(true);
+        setActiveIndex((i) => (i <= 0 ? navItems.length - 1 : i - 1));
+      } else if (e.key === "Enter" && activeIndex >= 0) {
+        const p = navItems[activeIndex];
+        if (p) {
+          e.preventDefault();
+          remember(p.name || term);
+          setOpen(false);
+          router.push(`/${p.category}/${p.slug}`);
+        }
+      }
+    },
+    [typing, navItems, activeIndex, term, router],
+  );
 
   // Cerrar al hacer clic fuera.
   useEffect(() => {
@@ -142,6 +179,10 @@ export default function SearchBar() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => setOpen(true)}
+            onKeyDown={onInputKeyDown}
+            role="combobox"
+            aria-expanded={showResults}
+            aria-autocomplete="list"
             className="
               min-w-0 flex-1
               bg-transparent px-4 py-2.5
@@ -225,6 +266,8 @@ export default function SearchBar() {
             loading={loading && !searched}
             searched={searched}
             term={term}
+            activeIndex={activeIndex}
+            onHoverItem={setActiveIndex}
             onPick={(name) => {
               remember(name || term);
               setOpen(false);

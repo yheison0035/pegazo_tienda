@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import ProductImage from "@/components/ui/productImage";
 import FavoriteButton from "@/components/ui/favoriteButton";
 import { isOutOfStock } from "@/utils/stock";
@@ -23,15 +24,26 @@ function highlight(name, term) {
 }
 
 // Fila de resultado del buscador: limpia y 100% clickeable (lleva al producto).
-export default function SearchItem({ product, term, onPick }) {
+export default function SearchItem({ product, term, active, onHover, onPick }) {
   const soldOut = isOutOfStock(product);
+  const ref = useRef(null);
+
+  // Cuando se marca con el teclado, se asegura de quedar visible en la lista.
+  useEffect(() => {
+    if (active) ref.current?.scrollIntoView({ block: "nearest" });
+  }, [active]);
 
   return (
     <Link
+      ref={ref}
       href={`/${product.category}/${product.slug}`}
       prefetch
       onClick={() => onPick?.(product.name)}
-      className="group flex items-center gap-4 border-b border-(--border-soft) px-4 py-3 transition last:border-0 hover:bg-(--bg-soft)"
+      onMouseEnter={onHover}
+      aria-selected={active || undefined}
+      className={`group flex items-center gap-4 border-b border-(--border-soft) px-4 py-3 transition last:border-0 ${
+        active ? "bg-(--bg-soft)" : "hover:bg-(--bg-soft)"
+      }`}
     >
       {/* Imagen */}
       <div className="relative h-16 w-16 flex-none overflow-hidden rounded-lg border border-(--border-soft) bg-(--bg-page)">
