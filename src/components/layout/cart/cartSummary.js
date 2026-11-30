@@ -9,9 +9,7 @@ import {
   BoltIcon,
   BanknotesIcon,
 } from "@heroicons/react/24/outline";
-import { FaWhatsapp } from "react-icons/fa";
 import { useWebsiteContext } from "@/context/websiteContext";
-import { getWhatsapp } from "@/lib/website";
 import useVertical from "@/hooks/useVertical";
 import { shippingFor, availableDeliveryModes } from "@/utils/shipping";
 
@@ -84,35 +82,6 @@ export default function CartSummary({ onClose }) {
   const progress = hasFreeShipping
     ? Math.min(100, Math.round((subtotal / freeFrom) * 100))
     : 0;
-
-  const whatsapp = getWhatsapp(website);
-  const products = items
-    .map((item) => {
-      let text = `• ${item.name}\n`;
-      if (item.color) text += `Color: ${item.color}\n`;
-      text += `Cantidad: ${item.quantity}\n`;
-      text += `Precio: $${item.price.toLocaleString()}`;
-      return text;
-    })
-    .join("\n\n");
-
-  const message = `🛒 *SOLICITUD DE COMPRA*
-
-Hola, deseo realizar la siguiente compra:
-
-${products}
-
-━━━━━━━━━━━━━━
-*Subtotal:* $${subtotal.toLocaleString()}
-━━━━━━━━━━━━━━
-
-Quedo atento para finalizar el pedido.`;
-
-  const whatsappUrl = whatsapp
-    ? `https://wa.me/57${whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(
-        message,
-      )}`
-    : null;
 
   return (
     <div className="shrink-0 border-t border-(--border-soft) bg-(--bg-page)">
@@ -253,20 +222,6 @@ Quedo atento para finalizar el pedido.`;
           >
             <LockClosedIcon className="h-5 w-5" />
             Finalizar compra
-          </Link>
-        )}
-
-        {/* Alternativa WhatsApp */}
-        {whatsappUrl && (
-          <Link
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={onClose}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-(--success) py-2.5 text-sm font-semibold text-(--success) transition hover:bg-(--success)/10"
-          >
-            <FaWhatsapp className="h-5 w-5" />
-            Comprar por WhatsApp
           </Link>
         )}
 
