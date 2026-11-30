@@ -20,16 +20,19 @@ function isCloudinaryLogo(logo) {
   );
 }
 
-function iconUrl(logo, size, { maskable = false } = {}) {
-  if (!isCloudinaryLogo(logo)) return logo;
+function iconUrl(src, size, { maskable = false } = {}) {
+  if (!isCloudinaryLogo(src)) return src;
 
+  // En Android el icono se recorta con una MÁSCARA (círculo/squircle). Para
+  // "maskable" el fondo debe llenar todo el lienzo y el logo quedar en la "zona
+  // segura" central (~62%): así el resultado es un círculo limpio y nunca un
+  // rectángulo recortado. Primero encaja el logo pequeño y centrado, luego
+  // rellena de blanco hasta el tamaño final.
   const transform = maskable
-    ? // Primero encaja el logo en el ~80% y luego rellena hasta el tamaño final
-      // → deja un margen de seguridad para las máscaras de Android.
-      `c_pad,b_white,w_${Math.round(size * 0.8)},h_${Math.round(size * 0.8)},f_png/c_pad,b_white,w_${size},h_${size}`
+    ? `c_fit,w_${Math.round(size * 0.62)},h_${Math.round(size * 0.62)},f_png/c_pad,b_white,w_${size},h_${size},g_center`
     : `c_pad,b_white,w_${size},h_${size},f_png`;
 
-  return logo.replace("/upload/", `/upload/${transform}/`);
+  return src.replace("/upload/", `/upload/${transform}/`);
 }
 
 // "Screenshot" de marca: el logo centrado sobre fondo blanco en formato de
@@ -56,9 +59,14 @@ export default async function manifest() {
   const themeColor =
     company?.primaryColor || theme.tokens["--brand-primary"] || "#111111";
 
+  // Fuente del icono de la app: se prefiere el FAVICON (suele ser un "mark"
+  // cuadrado, ideal para un icono) sobre el logo (que a veces es horizontal y
+  // se vería rectangular). Si el favicon no es transformable, se usa el logo.
   const logo = getLogo(website); // URL del logo o "/logo.png" de respaldo
+  const mark = isCloudinaryLogo(company?.favicon) ? company.favicon : logo;
+
   const shortcutIcon = [
-    { src: iconUrl(logo, 96), sizes: "96x96", type: "image/png" },
+    { src: iconUrl(mark, 96), sizes: "96x96", type: "image/png" },
   ];
 
   // Atajos del ícono de la app (mantener pulsado en Android / clic derecho en
@@ -91,15 +99,15 @@ export default async function manifest() {
   ];
 
   const screenshots = [
-    screenshotUrl(logo, 1080, 1920) && {
-      src: screenshotUrl(logo, 1080, 1920),
+    screenshotUrl(mark, 1080, 1920) && {
+      src: screenshotUrl(mark, 1080, 1920),
       sizes: "1080x1920",
       type: "image/png",
       form_factor: "narrow",
       label: `${name} — compra online`,
     },
-    screenshotUrl(logo, 1920, 1080) && {
-      src: screenshotUrl(logo, 1920, 1080),
+    screenshotUrl(mark, 1920, 1080) && {
+      src: screenshotUrl(mark, 1920, 1080),
       sizes: "1920x1080",
       type: "image/png",
       form_factor: "wide",
@@ -125,19 +133,25 @@ export default async function manifest() {
     screenshots,
     icons: [
       {
-        src: iconUrl(logo, 192),
+        src: iconUrl(mark, 192),
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: iconUrl(logo, 512),
+        src: iconUrl(mark, 512),
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: iconUrl(logo, 512, { maskable: true }),
+        src: iconUrl(mark, 192, { maskable: true }),
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "maskable",
+      },
+      {
+        src: iconUrl(mark, 512, { maskable: true }),
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
