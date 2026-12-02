@@ -82,6 +82,8 @@ export default function CheckoutResultClient() {
   const isBusy = status === "loading";
   const isPending = status === "pending";
   const isDeclined = status === "declined";
+  // "order" = pedido contra entrega (NO está pagado: se paga al recibir).
+  const isCod = status === "order";
   const code = summary?.code || orderCode;
 
   const HEAD = {
@@ -249,7 +251,11 @@ export default function CheckoutResultClient() {
                     : "bg-(--success)/15 text-(--success)"
                 }`}
               >
-                {isPending ? "Pago en validación" : "Pagado / Confirmado"}
+                {isPending
+                  ? "Pago en validación"
+                  : isCod
+                    ? "Confirmado · pagas al recibir"
+                    : "Pagado"}
               </span>
             </div>
 
