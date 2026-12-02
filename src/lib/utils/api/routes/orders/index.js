@@ -15,3 +15,12 @@ export async function trackOrder({ ref, document }) {
 export async function getMyOrder(code) {
   return apiFetch(`/ecommerce/orders/${encodeURIComponent(code)}`);
 }
+
+// Confirma el pedido (contra entrega) con el token del enlace del WhatsApp/correo.
+export async function confirmOrder(token) {
+  return apiFetch("/ecommerce/order/confirm", {
+    method: "POST",
+    auth: false,
+    body: JSON.stringify({ token }),
+  });
+}
