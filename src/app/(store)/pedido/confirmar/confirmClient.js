@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { getOrderByToken, confirmOrder } from "@/lib/utils/api/routes/orders";
 import {
@@ -83,7 +82,6 @@ export default function ConfirmClient() {
           El enlace no es válido o expiró. Si ya hiciste tu pedido, no te
           preocupes: también te contactaremos para coordinar la entrega.
         </p>
-        <HomeButton />
       </Shell>
     );
   }
@@ -226,7 +224,7 @@ export default function ConfirmClient() {
 
       {/* Acción */}
       {confirmed ? (
-        <HomeButton />
+        <HomeButton url={order.store?.url} />
       ) : (
         <button
           type="button"
@@ -289,13 +287,15 @@ function Row({ label, value }) {
   );
 }
 
-function HomeButton() {
+function HomeButton({ url }) {
+  // La página puede abrirse desde el dominio central de Pegazo, así que el botón
+  // debe llevar al dominio REAL de la tienda (url); si no lo sabemos, a "/".
   return (
-    <Link
-      href="/"
+    <a
+      href={url || "/"}
       className="mt-6 inline-flex w-full items-center justify-center rounded-xl bg-(--cta-primary) px-5 py-3 font-semibold text-white transition hover:bg-(--cta-primary-hover)"
     >
       Volver a la tienda
-    </Link>
+    </a>
   );
 }
