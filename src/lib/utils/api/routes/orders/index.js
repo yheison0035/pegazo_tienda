@@ -16,7 +16,16 @@ export async function getMyOrder(code) {
   return apiFetch(`/ecommerce/orders/${encodeURIComponent(code)}`);
 }
 
-// Confirma el pedido (contra entrega) con el token del enlace del WhatsApp/correo.
+// Resumen del pedido para la página de confirmación (el cliente revisa antes de
+// confirmar). Solo con el token, sin sesión.
+export async function getOrderByToken(token) {
+  const query = new URLSearchParams({ t: token || "" });
+  return apiFetch(`/ecommerce/order/by-token?${query.toString()}`, {
+    auth: false,
+  });
+}
+
+// Confirma el pedido con el token del enlace del WhatsApp/correo.
 export async function confirmOrder(token) {
   return apiFetch("/ecommerce/order/confirm", {
     method: "POST",
