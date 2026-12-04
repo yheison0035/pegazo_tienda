@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { isVideoUrl, onlyImages, firstImage, videoPosterUrl } from "./media";
+import {
+  isVideoUrl,
+  onlyImages,
+  firstImage,
+  videoPosterUrl,
+  videoPlayUrl,
+} from "./media";
 import { getProductImage } from "@/lib/website";
 
 const FOTO = "https://res.cloudinary.com/demo/image/upload/v1/inventory/tv.jpg";
@@ -35,5 +41,17 @@ describe("media · fotos y videos de la galería", () => {
     expect(getProductImage({ image: VIDEO, images: [VIDEO, FOTO] })).toBe(FOTO);
     expect(getProductImage({ image: FOTO })).toBe(FOTO);
     expect(getProductImage({ images: [VIDEO] })).toBeNull();
+  });
+});
+
+describe("media · reproducción de videos", () => {
+  it("videoPlayUrl convierte .mov a .mp4 solo en Cloudinary", () => {
+    expect(
+      videoPlayUrl("https://res.cloudinary.com/demo/video/upload/v1/a.MOV"),
+    ).toBe("https://res.cloudinary.com/demo/video/upload/v1/a.mp4");
+    expect(videoPlayUrl(VIDEO)).toBe(VIDEO);
+    expect(videoPlayUrl("https://cdn.x.com/a.mov")).toBe(
+      "https://cdn.x.com/a.mov",
+    );
   });
 });

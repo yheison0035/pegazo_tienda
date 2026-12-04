@@ -32,3 +32,11 @@ export function videoPosterUrl(url) {
   const base = dot > lastSlash ? path.slice(0, dot) : path;
   return `${base}.jpg${query ? `?${query}` : ""}`;
 }
+
+// URL para reproducir: los .mov (típicos del iPhone) no se ven en Chrome ni en
+// Android; Cloudinary los entrega convertidos a .mp4 con solo cambiar la
+// extensión. Fuera de Cloudinary se deja igual.
+export function videoPlayUrl(url) {
+  if (!url || !String(url).includes("/video/upload/")) return url;
+  return String(url).replace(/\.mov(\?|#|$)/i, ".mp4$1");
+}

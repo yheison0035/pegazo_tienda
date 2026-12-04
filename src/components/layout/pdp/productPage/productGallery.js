@@ -11,7 +11,7 @@ import {
 } from "@heroicons/react/24/outline";
 import ProductImage from "@/components/ui/productImage";
 import { PlayIcon } from "@heroicons/react/24/solid";
-import { isVideoUrl, videoPosterUrl } from "@/utils/media";
+import { isVideoUrl, videoPlayUrl, videoPosterUrl } from "@/utils/media";
 
 const MAX_ZOOM = 4;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -212,7 +212,7 @@ export default function ProductGallery({ images = [] }) {
             {activeIsVideo ? (
               <video
                 key={active}
-                src={active}
+                src={videoPlayUrl(active)}
                 poster={videoPosterUrl(active) || undefined}
                 autoPlay
                 muted
@@ -293,7 +293,7 @@ export default function ProductGallery({ images = [] }) {
             >
               <video
                 key={active}
-                src={active}
+                src={videoPlayUrl(active)}
                 poster={videoPosterUrl(active) || undefined}
                 autoPlay
                 muted
