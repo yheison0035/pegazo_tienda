@@ -16,6 +16,7 @@ import useVertical from "@/hooks/useVertical";
 import { useWebsiteContext } from "@/context/websiteContext";
 import { isOutOfStock } from "@/utils/stock";
 import { stripHtml } from "@/utils/sanitizeHtml";
+import { onlyImages } from "@/utils/media";
 
 export default function CatalogProductCard({ product, category }) {
   const {
@@ -45,16 +46,9 @@ export default function CatalogProductCard({ product, category }) {
   const freeShipping = freeFrom != null && product.price >= freeFrom;
 
   // Galería para el hover (varias fotos del producto). Acepta images[] o image
-  // (arreglo o string).
-  const gallery = (
-    Array.isArray(product.images) && product.images.length
-      ? product.images
-      : Array.isArray(product.image)
-        ? product.image
-        : product.image
-          ? [product.image]
-          : []
-  ).filter(Boolean);
+  // (arreglo o string). Solo FOTOS: los videos de la galería se ven en la ficha.
+  const photos = onlyImages(product.images);
+  const gallery = photos.length ? photos : onlyImages(product.image);
   const hasGallery = gallery.length > 1;
   const currentImg = gallery[Math.min(imgIndex, gallery.length - 1)];
   const goImg = (e, dir) => {

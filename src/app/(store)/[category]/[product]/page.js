@@ -14,6 +14,7 @@ import {
   siteName,
 } from "@/lib/seo";
 import { stripHtml } from "@/utils/sanitizeHtml";
+import { onlyImages } from "@/utils/media";
 
 /** El producto se pide en el servidor para que salga en el HTML. */
 async function loadProduct(slug) {
@@ -90,8 +91,10 @@ export async function generateMetadata(props) {
 
   const url = `${siteUrl}/${category}/${productSlug}`;
 
-  const images = product?.images?.length
-    ? product.images.slice(0, 4).map((image) => ({ url: image, alt: productName }))
+  // OpenGraph solo con FOTOS (la galería puede traer videos).
+  const photos = onlyImages(product?.images);
+  const images = photos.length
+    ? photos.slice(0, 4).map((image) => ({ url: image, alt: productName }))
     : website?.company?.logo
       ? [{ url: website.company.logo, alt: name }]
       : [];

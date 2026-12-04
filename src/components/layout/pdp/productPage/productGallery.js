@@ -10,6 +10,8 @@ import {
   MagnifyingGlassMinusIcon,
 } from "@heroicons/react/24/outline";
 import ProductImage from "@/components/ui/productImage";
+import { PlayIcon } from "@heroicons/react/24/solid";
+import { isVideoUrl, videoPosterUrl } from "@/utils/media";
 
 const MAX_ZOOM = 4;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -19,6 +21,10 @@ const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
  * (aspect-square) con object-contain. Al hacer clic se abre un lightbox a
  * pantalla completa CON ZOOM: pellizco en móvil, rueda del mouse y doble clic
  * en desktop, y arrastrar para desplazar la imagen ampliada.
+ *
+ * La galería puede traer VIDEOS cortos (Cloudinary /video/upload/ o .mp4,
+ * .webm, .mov): se reproducen en silencio y en bucle, y su miniatura es un
+ * fotograma con icono de play. En el lightbox el video no tiene zoom.
  */
 export default function ProductGallery({ images = [] }) {
   const safeImages = Array.isArray(images) ? images : [];
@@ -33,6 +39,7 @@ export default function ProductGallery({ images = [] }) {
 
   const total = safeImages.length;
   const active = safeImages[Math.min(activeIndex, Math.max(total - 1, 0))];
+  const activeIsVideo = isVideoUrl(active);
 
   const go = useCallback(
     (dir) => setActiveIndex((i) => (i + dir + total) % total),
@@ -167,7 +174,9 @@ export default function ProductGallery({ images = [] }) {
               <button
                 key={`${img}-${i}`}
                 type="button"
-                aria-label={`Ver imagen ${i + 1}`}
+                aria-label={
+                  isVideoUrl(img) ? `Ver video ${i + 1}` : `Ver imagen ${i + 1}`
+                }
                 onClick={() => setActiveIndex(i)}
                 className={`relative shrink-0 w-16 h-16 rounded-lg border overflow-hidden cursor-pointer bg-white ${
                   i === activeIndex
@@ -175,14 +184,18 @@ export default function ProductGallery({ images = [] }) {
                     : "border-(--border-soft)"
                 }`}
               >
-                <Image
-                  src={img}
-                  alt=""
-                  fill
-                  sizes="64px"
-                  className="object-contain"
-                  unoptimized
-                />
+                {isVideoUrl(img) ? (
+                  <VideoThumb src={img} />
+                ) : (
+                  <Image
+                    src={img}
+                    alt=""
+                    fill
+                    sizes="64px"
+                    className="object-contain"
+                    unoptimized
+                  />
+                )}
               </button>
             ))}
           </div>
@@ -193,21 +206,35 @@ export default function ProductGallery({ images = [] }) {
           <button
             type="button"
             onClick={() => setLightbox(true)}
-            aria-label="Ampliar imagen"
+            aria-label={activeIsVideo ? "Ver video en grande" : "Ampliar imagen"}
             className="group relative block w-full aspect-square bg-white border border-(--border-soft) rounded-2xl overflow-hidden cursor-zoom-in"
           >
-            <Image
-              src={active}
-              alt="Imagen del producto"
-              fill
-              sizes="(max-width: 1024px) 100vw, 500px"
-              priority
-              unoptimized
-              className="object-contain transition-transform duration-300 lg:group-hover:scale-110"
-            />
+            {activeIsVideo ? (
+              <video
+                key={active}
+                src={active}
+                poster={videoPosterUrl(active) || undefined}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                className="absolute inset-0 h-full w-full object-contain"
+              />
+            ) : (
+              <Image
+                src={active}
+                alt="Imagen del producto"
+                fill
+                sizes="(max-width: 1024px) 100vw, 500px"
+                priority
+                unoptimized
+                className="object-contain transition-transform duration-300 lg:group-hover:scale-110"
+              />
+            )}
             <span className="absolute bottom-3 right-3 flex items-center gap-1 text-xs bg-black/60 text-white px-2 py-1 rounded">
               <MagnifyingGlassPlusIcon className="h-4 w-4" />
-              Toca para ampliar
+              {activeIsVideo ? "Toca para ver en grande" : "Toca para ampliar"}
             </span>
           </button>
         </div>
@@ -255,70 +282,96 @@ export default function ProductGallery({ images = [] }) {
             </>
           )}
 
-          {/* Área de imagen: captura los gestos de zoom/desplazamiento */}
-          <div
-            className="relative h-full w-full max-w-4xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-            onDoubleClick={toggleZoom}
-            onWheel={onWheel}
-            onMouseDown={onMouseDown}
-            onMouseMove={onMouseMove}
-            onMouseUp={endMouse}
-            onMouseLeave={endMouse}
-            onTouchStart={onTouchStart}
-            onTouchMove={onTouchMove}
-            onTouchEnd={onTouchEnd}
-            style={{
-              touchAction: "none",
-              cursor: zoom > 1 ? (moving ? "grabbing" : "grab") : "zoom-in",
-            }}
-          >
+          {/* Video: sin zoom, con controles (sonido, pausa). El swipe sigue
+              sirviendo para pasar a la siguiente imagen. */}
+          {activeIsVideo ? (
             <div
-              className="absolute inset-0"
-              style={{
-                transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-                transformOrigin: "center center",
-                transition: moving ? "none" : "transform 0.15s ease-out",
-                willChange: "transform",
-              }}
+              className="relative flex h-full w-full max-w-4xl items-center justify-center"
+              onClick={(e) => e.stopPropagation()}
+              onTouchStart={onTouchStart}
+              onTouchEnd={onTouchEnd}
             >
-              <Image
+              <video
+                key={active}
                 src={active}
-                alt="Imagen ampliada del producto"
-                fill
-                sizes="100vw"
-                unoptimized
-                draggable={false}
-                className="select-none object-contain"
+                poster={videoPosterUrl(active) || undefined}
+                autoPlay
+                muted
+                loop
+                playsInline
+                controls
+                preload="metadata"
+                className="max-h-[85vh] max-w-full object-contain"
               />
             </div>
-          </div>
+          ) : (
+            /* Área de imagen: captura los gestos de zoom/desplazamiento */
+            <div
+              className="relative h-full w-full max-w-4xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+              onDoubleClick={toggleZoom}
+              onWheel={onWheel}
+              onMouseDown={onMouseDown}
+              onMouseMove={onMouseMove}
+              onMouseUp={endMouse}
+              onMouseLeave={endMouse}
+              onTouchStart={onTouchStart}
+              onTouchMove={onTouchMove}
+              onTouchEnd={onTouchEnd}
+              style={{
+                touchAction: "none",
+                cursor: zoom > 1 ? (moving ? "grabbing" : "grab") : "zoom-in",
+              }}
+            >
+              <div
+                className="absolute inset-0"
+                style={{
+                  transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                  transformOrigin: "center center",
+                  transition: moving ? "none" : "transform 0.15s ease-out",
+                  willChange: "transform",
+                }}
+              >
+                <Image
+                  src={active}
+                  alt="Imagen ampliada del producto"
+                  fill
+                  sizes="100vw"
+                  unoptimized
+                  draggable={false}
+                  className="select-none object-contain"
+                />
+              </div>
+            </div>
+          )}
 
           {/* Controles de zoom (útiles en desktop; en móvil también sirven) */}
-          <div
-            className="absolute bottom-4 left-4 z-10 flex items-center gap-1 rounded-full bg-black/50 p-1 backdrop-blur-sm"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              aria-label="Alejar"
-              onClick={() => stepZoom(1 / 1.4)}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/15"
+          {!activeIsVideo && (
+            <div
+              className="absolute bottom-4 left-4 z-10 flex items-center gap-1 rounded-full bg-black/50 p-1 backdrop-blur-sm"
+              onClick={(e) => e.stopPropagation()}
             >
-              <MagnifyingGlassMinusIcon className="h-5 w-5" />
-            </button>
-            <span className="min-w-10 text-center text-xs font-medium text-white">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button
-              type="button"
-              aria-label="Acercar"
-              onClick={() => stepZoom(1.4)}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/15"
-            >
-              <MagnifyingGlassPlusIcon className="h-5 w-5" />
-            </button>
-          </div>
+              <button
+                type="button"
+                aria-label="Alejar"
+                onClick={() => stepZoom(1 / 1.4)}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/15"
+              >
+                <MagnifyingGlassMinusIcon className="h-5 w-5" />
+              </button>
+              <span className="min-w-10 text-center text-xs font-medium text-white">
+                {Math.round(zoom * 100)}%
+              </span>
+              <button
+                type="button"
+                aria-label="Acercar"
+                onClick={() => stepZoom(1.4)}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/15"
+              >
+                <MagnifyingGlassPlusIcon className="h-5 w-5" />
+              </button>
+            </div>
+          )}
 
           {total > 1 && (
             <div className="absolute bottom-4 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1 text-sm text-white backdrop-blur-sm">
@@ -327,6 +380,37 @@ export default function ProductGallery({ images = [] }) {
           )}
         </div>
       )}
+    </>
+  );
+}
+
+/**
+ * Miniatura de un video: fotograma de Cloudinary (misma URL en .jpg) o, si no
+ * es de Cloudinary, el primer cuadro del propio video. Lleva icono de play.
+ */
+function VideoThumb({ src }) {
+  const poster = videoPosterUrl(src);
+  return (
+    <>
+      {poster ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={poster}
+          alt=""
+          className="absolute inset-0 h-full w-full object-contain"
+        />
+      ) : (
+        <video
+          src={src}
+          muted
+          playsInline
+          preload="metadata"
+          className="absolute inset-0 h-full w-full object-contain"
+        />
+      )}
+      <span className="absolute inset-0 flex items-center justify-center bg-black/20">
+        <PlayIcon className="h-6 w-6 text-white drop-shadow" />
+      </span>
     </>
   );
 }

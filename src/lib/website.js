@@ -1,3 +1,5 @@
+import { firstImage } from "@/utils/media";
+
 export function getCompanyName(website) {
   return website?.company?.websiteName || website?.company?.name || "";
 }
@@ -45,14 +47,10 @@ export function getYoutube(website) {
 /**
  * Primera imagen utilizable de un producto, o null si no tiene ninguna.
  * Los productos llegan a veces con `image` y otras con `images` (array o
- * string), según el endpoint.
+ * string), según el endpoint. Nunca devuelve un video de la galería.
  */
 export function getProductImage(product) {
-  const source = product?.image ?? product?.images;
-
-  const url = Array.isArray(source) ? source[0] : source;
-
-  return url || null;
+  return firstImage(product?.image) || firstImage(product?.images);
 }
 
 /** Descripción del negocio (la configura cada empresa en su CRM). */

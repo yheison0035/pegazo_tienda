@@ -6,6 +6,8 @@
  * tener que ejecutar JavaScript.
  */
 
+import { onlyImages } from "@/utils/media";
+
 const COUNTRY = "CO";
 const CURRENCY = "COP";
 // Derecho de retracto en el comercio electrónico colombiano: 5 días hábiles.
@@ -336,7 +338,8 @@ export function buildProductSchema({ product, category, website, siteUrl }) {
     "@id": `${url}#product`,
     name: product.name,
     description: product.description,
-    image: product.images,
+    // Solo fotos: Google no acepta videos como imagen del producto.
+    image: onlyImages(product.images),
     sku: String(product.id),
     mpn: product.mpn || undefined,
     gtin: product.gtin || product.barcode || undefined,

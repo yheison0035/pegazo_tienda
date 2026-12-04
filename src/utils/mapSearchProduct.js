@@ -1,3 +1,5 @@
+import { firstImage } from "@/utils/media";
+
 export function mapSearchProduct(product) {
   return {
     id: product.id,
@@ -8,7 +10,8 @@ export function mapSearchProduct(product) {
     discount: product.discount,
     stock: product.stock,
     colors: product.colors,
-    image: product.image,
+    // Imagen de la card: siempre una foto (la galería puede traer videos).
+    image: firstImage(product.image) || firstImage(product.images),
     images: product.images,
     description: product.description,
     category: product.category,
