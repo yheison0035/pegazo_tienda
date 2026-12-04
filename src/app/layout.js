@@ -71,6 +71,18 @@ export async function generateMetadata() {
       canonical: siteUrl,
     },
 
+    // Verificación de dominio de Google (Search Console / Merchant Center). La
+    // empresa pega su código en el CRM y la tienda lo pinta como la meta-etiqueta
+    // google-site-verification, sin tocar el DNS del cliente. Si por error pega la
+    // etiqueta completa, extraemos solo el valor de content.
+    ...(() => {
+      const raw = (settings?.googleSiteVerification || "").trim();
+      if (!raw) return {};
+      const match = raw.match(/content=["']([^"']+)["']/i);
+      const code = (match ? match[1] : raw).trim();
+      return code ? { verification: { google: code } } : {};
+    })(),
+
     icons: {
       icon: [{ url: iconUrl }],
       shortcut: [{ url: iconUrl }],
