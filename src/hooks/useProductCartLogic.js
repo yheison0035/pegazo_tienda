@@ -59,13 +59,17 @@ export default function useProductCartLogic(product, initialQty = 1) {
   const selectedVariantId = resolved?.variantId ?? variants[0]?.variantId ?? null;
   // Los elaborados sin control de stock (platos) se pueden pedir siempre.
   const tracksStock = product.trackStock !== false;
+  // "Seguir vendiendo sin stock" (backorder, como Shopify): se puede pedir
+  // aunque el stock real llegue a 0; se ve igual que los demás productos.
+  const backorder = product.backorder === true;
+  const unlimited = !tracksStock || backorder;
   // Stock = suma de TODAS las variantes que coinciden (maneja duplicados).
   const rawStock = matching.length
     ? matching.reduce((s, v) => s + (v.stock || 0), 0)
     : variants.length === 1
       ? variants[0].stock
       : 0;
-  const colorStock = tracksStock ? rawStock : 9999;
+  const colorStock = unlimited ? 9999 : rawStock;
 
   // Preselección: color único / talla única / variante única.
   useEffect(() => {
