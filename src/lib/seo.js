@@ -389,5 +389,5 @@ export function buildItemListSchema({ products, category, siteUrl, name }) {
 export function humanize(slug) {
   return (slug || "")
     .replace(/-/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    .replace(/(^|\s)(\p{L})/gu, (_, sep, ch) => sep + ch.toUpperCase());
 }
