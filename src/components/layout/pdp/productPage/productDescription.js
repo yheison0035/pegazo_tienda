@@ -64,12 +64,13 @@ export default function ProductDescription({ product }) {
 
       {showExtra && (
         <div>
-          {/* Colapsado SOLO en móvil: límite de altura + degradado. En sm+ se
-              muestra completo (sm:max-h-none y sin máscara). */}
+          {/* Arranca COLAPSADO (en móvil y escritorio) para no saturar la ficha,
+              como Mercado Libre / Homecenter: se muestra un recorte con degradado
+              y el botón expande. Al expandir se ve todo el detalle. */}
           <div
             className={`space-y-10 ${
               !extraExpanded
-                ? "max-h-80 overflow-hidden [mask-image:linear-gradient(to_bottom,black_65%,transparent)] sm:max-h-none sm:overflow-visible sm:[mask-image:none]"
+                ? "max-h-80 overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent)]"
                 : ""
             }`}
           >
@@ -82,10 +83,9 @@ export default function ProductDescription({ product }) {
             )}
           </div>
 
-          {/* Botón solo en móvil (en escritorio ya se ve todo). */}
           <button
             onClick={() => setExtraExpanded(!extraExpanded)}
-            className="mt-3 text-sm font-medium text-(--brand-accent) hover:underline cursor-pointer sm:hidden"
+            className="mt-4 w-full rounded-xl border border-(--border-soft) py-2.5 text-sm font-semibold text-(--brand-accent) transition hover:bg-(--bg-soft) cursor-pointer sm:w-auto sm:px-6"
           >
             {extraExpanded
               ? "Ver menos"
