@@ -7,6 +7,7 @@ import Footer from "../footer";
 import ProductGallery from "./productPage/productGallery";
 import ProductInfo from "./productPage/productInfo";
 import ProductDescription from "./productPage/productDescription";
+import ProductUsage from "./productPage/productUsage";
 import useProducts from "@/lib/utils/api/hooks/useProducts";
 import Breadcrumbs from "../catalog/breadcrumbs";
 import NewsSection from "@/components/sections/newsSection";
@@ -75,6 +76,7 @@ export default function ProductPage({ category, productSlug, initialProduct = nu
                 </div>
               </section>
               <ProductDescription product={product} />
+              <ProductUsage product={product} />
             </div>
           </SectionWrapper>
 

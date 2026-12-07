@@ -12,6 +12,10 @@ export async function getBestSellers() {
   return apiFetch("/ecommerce/mas-vendidos");
 }
 
+export async function getFeatured() {
+  return apiFetch("/ecommerce/estrella");
+}
+
 export async function getRelatedProducts(slug) {
   return apiFetch(`/ecommerce/product/${slug}/related`);
 }

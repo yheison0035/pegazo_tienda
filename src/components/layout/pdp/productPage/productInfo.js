@@ -15,6 +15,7 @@ import {
   HeartIcon as HeartOutline,
   BoltIcon,
   BanknotesIcon,
+  CheckBadgeIcon,
 } from "@heroicons/react/24/outline";
 import { HeartIcon as HeartSolid } from "@heroicons/react/24/solid";
 
@@ -137,6 +138,22 @@ export default function ProductInfo({ product, category }) {
             </span>
           )}
         </div>
+
+        {/* Puntos llamativos (producto estrella). Solo si el dueño los cargó. */}
+        {Array.isArray(product.content?.highlights) &&
+          product.content.highlights.length > 0 && (
+            <ul className="space-y-1.5">
+              {product.content.highlights.map((h, i) => (
+                <li
+                  key={i}
+                  className="flex items-start gap-2 text-sm text-(--text-secondary)"
+                >
+                  <CheckBadgeIcon className="mt-0.5 h-5 w-5 flex-none text-(--success)" />
+                  <span>{h}</span>
+                </li>
+              ))}
+            </ul>
+          )}
 
         {hasColors && (
           <div>
@@ -308,10 +325,12 @@ export default function ProductInfo({ product, category }) {
             </button>
           </div>
 
-          {v.warrantyBadge && (
+          {(product.content?.warranty || v.warrantyBadge) && (
             <div className="flex items-center gap-2 border-t border-(--border-soft) pt-3 text-xs text-(--text-muted)">
-              <ShieldCheckIcon className="h-4 w-4 text-(--success)" />
-              Compra segura · Garantía incluida
+              <ShieldCheckIcon className="h-4 w-4 flex-none text-(--success)" />
+              {product.content?.warranty
+                ? `Compra segura · ${product.content.warranty}`
+                : "Compra segura · Garantía incluida"}
             </div>
           )}
         </div>

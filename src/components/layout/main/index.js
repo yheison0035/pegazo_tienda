@@ -7,6 +7,7 @@ import SectionWrapper from "../sectionWrapper";
 import CategoriesSection from "@/components/sections/categoriesSection";
 import NewsSection from "@/components/sections/newsSection";
 import BestSellersSection from "@/components/sections/bestSellersSection";
+import FeaturedSection from "@/components/sections/featuredSection";
 import HeroSection from "@/components/sections/heroSection";
 import BenefitsStrip from "@/components/sections/benefitsStrip";
 
@@ -47,6 +48,10 @@ export default function Main() {
         <div className="pt-10">
           <SectionWrapper>
             <CategoriesSection />
+          </SectionWrapper>
+
+          <SectionWrapper>
+            <FeaturedSection />
           </SectionWrapper>
 
           <SectionWrapper>
