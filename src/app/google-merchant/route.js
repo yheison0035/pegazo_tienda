@@ -51,6 +51,12 @@ function item(product, baseUrl) {
     `<g:description>${esc(description)}</g:description>`,
     `<g:link>${esc(link)}</g:link>`,
     product.image ? `<g:image_link>${esc(product.image)}</g:image_link>` : "",
+    // Imágenes adicionales (Google admite hasta 10 por producto).
+    ...(Array.isArray(product.additionalImages)
+      ? product.additionalImages
+          .slice(0, 10)
+          .map((url) => `<g:additional_image_link>${esc(url)}</g:additional_image_link>`)
+      : []),
     `<g:availability>${esc(product.availability)}</g:availability>`,
     `<g:price>${esc(money(product.price))}</g:price>`,
     product.salePrice != null
@@ -75,8 +81,18 @@ export async function GET() {
     getWebsiteConfig(),
   ]);
 
-  const products =
-    (await fetchFromApi("/ecommerce/feed/products").catch(() => [])) || [];
+  const res =
+    (await fetchFromApi("/ecommerce/feed/products").catch(() => null)) || null;
+
+  // El backend responde { enabled, items }. Compatibilidad: si llega un array
+  // (deploy viejo), se trata como feed habilitado.
+  const enabled = Array.isArray(res) ? true : res?.enabled === true;
+  const products = Array.isArray(res) ? res : res?.items || [];
+
+  // Componente apagado para este negocio: el feed no existe.
+  if (!enabled) {
+    return new Response("Not found", { status: 404 });
+  }
 
   const items = (Array.isArray(products) ? products : [])
     .filter((p) => p && p.slug && p.category)
