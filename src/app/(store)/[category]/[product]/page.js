@@ -8,6 +8,7 @@ import {
 import {
   buildBreadcrumbSchema,
   buildProductSchema,
+  buildFaqSchema,
   humanize,
   productKeywords,
   siteDescription,
@@ -50,6 +51,7 @@ export default async function ContentPDP(props) {
       <JsonLd
         schema={buildProductSchema({ product, category, website, siteUrl })}
       />
+      <JsonLd schema={buildFaqSchema(product?.content?.faq)} />
 
       <ProductPage
         category={category}

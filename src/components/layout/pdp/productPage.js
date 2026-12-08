@@ -8,6 +8,7 @@ import ProductGallery from "./productPage/productGallery";
 import ProductInfo from "./productPage/productInfo";
 import ProductDescription from "./productPage/productDescription";
 import ProductUsage from "./productPage/productUsage";
+import ProductFaq from "./productPage/productFaq";
 import ProductReviews from "./productPage/reviews/productReviews";
 import useProducts from "@/lib/utils/api/hooks/useProducts";
 import Breadcrumbs from "../catalog/breadcrumbs";
@@ -78,6 +79,7 @@ export default function ProductPage({ category, productSlug, initialProduct = nu
               </section>
               <ProductDescription product={product} />
               <ProductUsage product={product} />
+              <ProductFaq product={product} />
               <ProductReviews
                 productSlug={product.slug}
                 initialRating={product.rating}

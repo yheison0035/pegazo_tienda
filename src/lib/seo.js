@@ -379,6 +379,31 @@ export function buildProductSchema({ product, category, website, siteUrl }) {
   });
 }
 
+/**
+ * Preguntas frecuentes (FAQPage) de un producto. Habilita el resultado
+ * enriquecido de "preguntas y respuestas" en Google. Solo se emite si hay FAQs
+ * reales visibles en la página (mismas que ve el usuario).
+ */
+export function buildFaqSchema(faq = []) {
+  const items = (Array.isArray(faq) ? faq : [])
+    .filter((f) => f && f.q && f.a)
+    .slice(0, 20);
+  if (items.length === 0) return null;
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: f.a,
+      },
+    })),
+  };
+}
+
 /** Listado de productos de una categoría, para que Google entienda la página. */
 export function buildItemListSchema({ products, category, siteUrl, name }) {
   if (!products?.length) return null;
