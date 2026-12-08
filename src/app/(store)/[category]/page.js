@@ -63,7 +63,11 @@ export default async function CatalogPage(props) {
     name,
   });
 
-  const categoryDescription = catalog?.category?.description;
+  // Texto SEO del componente "categorySeo" (si la plataforma lo habilitó). El
+  // body cae a la descripción de la categoría cuando no hay texto SEO extenso.
+  const seo = catalog?.category?.seo || null;
+  const introText = seo?.intro;
+  const bodyHtml = seo?.body || catalog?.category?.description;
 
   return (
     <>
@@ -74,12 +78,20 @@ export default async function CatalogPage(props) {
           para no alterar el diseño (las migas ya muestran la categoría). */}
       <h1 className="sr-only">{name}</h1>
 
+      {introText && (
+        <div className="mx-auto w-full max-w-[1440px] px-4 pt-4">
+          <p className="whitespace-pre-line text-(--text-secondary)">
+            {introText}
+          </p>
+        </div>
+      )}
+
       <CatalogClient category={category} initialCatalog={catalog} />
 
-      {categoryDescription && (
+      {bodyHtml && (
         <div className="mx-auto w-full max-w-[1440px] px-4 pb-10">
           <div className="rounded-2xl border border-(--border-soft) bg-(--bg-page) p-5 text-(--text-secondary) sm:p-6">
-            <RichHtml html={categoryDescription} />
+            <RichHtml html={bodyHtml} />
           </div>
         </div>
       )}
@@ -115,15 +127,26 @@ export async function generateMetadata(props) {
   const catalog = await loadCatalog(category);
   const total = catalog?.total || 0;
 
-  const description = total
-    ? `${categoryName} en ${name}: ${total} ${
-        total === 1 ? "producto disponible" : "productos disponibles"
-      }. ${baseDescription}`
-    : `${categoryName} en ${name}. ${baseDescription}`;
+  // Meta título/descripción del componente "categorySeo" (si el dueño los
+  // escribió). Tienen prioridad sobre los generados automáticamente.
+  const seo = catalog?.category?.seo || null;
+
+  const description = seo?.metaDescription
+    ? seo.metaDescription
+    : total
+      ? `${categoryName} en ${name}: ${total} ${
+          total === 1 ? "producto disponible" : "productos disponibles"
+        }. ${baseDescription}`
+      : `${categoryName} en ${name}. ${baseDescription}`;
+
+  // Si el dueño definió meta título, se usa TAL CUAL (absolute, sin la plantilla
+  // "%s | Sitio"); si no, el nombre de la categoría con la plantilla del layout.
+  const metaTitle = seo?.metaTitle
+    ? { absolute: seo.metaTitle }
+    : categoryName;
 
   return {
-    // El layout raíz añade el nombre del sitio con su plantilla "%s | Sitio".
-    title: categoryName,
+    title: metaTitle,
     description,
     keywords: categoryKeywords(website, categoryName),
     alternates: { canonical: url },
