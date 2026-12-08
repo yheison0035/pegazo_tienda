@@ -5,7 +5,6 @@ import {
   getNews,
   getOffers,
   getBestSellers,
-  getFeatured,
   getRelatedProducts,
 } from "../routes/sections/index";
 
@@ -29,7 +28,6 @@ export default function useSections() {
   const getNewsFn = useCallback(() => wrap(getNews), [wrap]);
   const getOffersFn = useCallback(() => wrap(getOffers), [wrap]);
   const getBestSellersFn = useCallback(() => wrap(getBestSellers), [wrap]);
-  const getFeaturedFn = useCallback(() => wrap(getFeatured), [wrap]);
   const getRelatedProductsFn = useCallback(
     (productSlug) => wrap(getRelatedProducts, productSlug),
     [wrap],
@@ -39,7 +37,6 @@ export default function useSections() {
     getNews: getNewsFn,
     getOffers: getOffersFn,
     getBestSellers: getBestSellersFn,
-    getFeatured: getFeaturedFn,
     getRelatedProducts: getRelatedProductsFn,
     loading,
     error,
