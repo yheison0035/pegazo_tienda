@@ -10,7 +10,9 @@ import { ChevronDownIcon } from "@heroicons/react/24/outline";
  */
 export default function ProductFaq({ product }) {
   const faq = Array.isArray(product?.content?.faq) ? product.content.faq : [];
-  const [open, setOpen] = useState(null);
+  // El dueño puede marcar UNA pregunta como "abierta por defecto" (item.open).
+  const defaultOpen = faq.findIndex((f) => f?.open === true);
+  const [open, setOpen] = useState(defaultOpen >= 0 ? defaultOpen : null);
 
   if (faq.length === 0) return null;
 
