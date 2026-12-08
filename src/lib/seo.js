@@ -348,6 +348,18 @@ export function buildProductSchema({ product, category, website, siteUrl }) {
     brand: product.brand
       ? { "@type": "Brand", name: product.brand }
       : undefined,
+    // Estrellas en el resultado de Google: solo si hay reseñas APROBADAS reales
+    // (visibles en la ficha). Si no, se omite para no declarar datos falsos.
+    aggregateRating:
+      product.rating && product.rating.count > 0
+        ? {
+            "@type": "AggregateRating",
+            ratingValue: product.rating.average,
+            reviewCount: product.rating.count,
+            bestRating: 5,
+            worstRating: 1,
+          }
+        : undefined,
     offers: clean({
       "@type": "Offer",
       url,

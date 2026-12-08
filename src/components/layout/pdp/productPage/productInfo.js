@@ -18,6 +18,7 @@ import {
   CheckBadgeIcon,
 } from "@heroicons/react/24/outline";
 import { HeartIcon as HeartSolid } from "@heroicons/react/24/solid";
+import Stars from "./reviews/stars";
 
 // Umbral legado de envío gratis (solo si la empresa NO configuró envíos).
 const FREE_SHIPPING_FROM = 100000;
@@ -111,6 +112,23 @@ export default function ProductInfo({ product, category }) {
         <h1 className="text-lg sm:text-2xl font-semibold text-(--text-primary)">
           {product.name}
         </h1>
+
+        {/* Calificación (estrellas). Solo si hay reseñas aprobadas reales. */}
+        {product.rating?.count > 0 && (
+          <a
+            href="#resenas"
+            className="inline-flex items-center gap-2 text-sm text-(--text-secondary) hover:underline"
+          >
+            <span className="font-semibold text-(--text-primary)">
+              {product.rating.average.toFixed(1)}
+            </span>
+            <Stars value={product.rating.average} size={16} />
+            <span className="text-(--text-muted)">
+              ({product.rating.count}{" "}
+              {product.rating.count === 1 ? "reseña" : "reseñas"})
+            </span>
+          </a>
+        )}
 
         {/* Precio: Antes (tachado) / Ahora (grande) + % OFF + ahorro */}
         <div className="space-y-0.5">
