@@ -4,10 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import {
   CheckBadgeIcon,
   ChatBubbleLeftRightIcon,
+  CameraIcon,
+  XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { StarIcon as StarSolid } from "@heroicons/react/24/solid";
 import useReviews from "@/lib/utils/api/hooks/useReviews";
 import Stars from "./stars";
+
+const MAX_PHOTOS = 5;
 
 const PAGE_SIZE = 10;
 
@@ -53,8 +57,8 @@ function RatingInput({ value, onChange }) {
 }
 
 export default function ProductReviews({ productSlug, initialRating = null }) {
-  const { fetchReviews, submitReview, submitting } = useReviews();
-  const [data, setData] = useState(null); // { enabled, items, total, summary, config }
+  const { fetchReviews, submitReview, uploadMedia, submitting } = useReviews();
+  const [data, setData] = useState(null); // { enabled, items, total, summary, photos, config }
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
@@ -65,6 +69,9 @@ export default function ProductReviews({ productSlug, initialRating = null }) {
     comment: "",
     authorEmail: "",
   });
+  const [photos, setPhotos] = useState([]); // URLs ya subidas para esta reseña
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
+  const [lightbox, setLightbox] = useState(null); // URL de la foto ampliada
   const [formError, setFormError] = useState(null);
   const [done, setDone] = useState(null); // mensaje tras enviar
 
@@ -95,6 +102,26 @@ export default function ProductReviews({ productSlug, initialRating = null }) {
 
   const update = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
+  const onPickPhotos = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = ""; // permite volver a elegir el mismo archivo
+    if (!files.length) return;
+    const room = MAX_PHOTOS - photos.length;
+    if (room <= 0) return;
+    setFormError(null);
+    setUploadingPhotos(true);
+    try {
+      const res = await uploadMedia(productSlug, files.slice(0, room));
+      setPhotos((prev) => [...prev, ...(res?.urls || [])].slice(0, MAX_PHOTOS));
+    } catch (err) {
+      setFormError(err.message || "No se pudieron subir las fotos.");
+    } finally {
+      setUploadingPhotos(false);
+    }
+  };
+
+  const removePhoto = (url) => setPhotos((prev) => prev.filter((u) => u !== url));
+
   const onSubmit = async (e) => {
     e.preventDefault();
     setFormError(null);
@@ -110,8 +137,10 @@ export default function ProductReviews({ productSlug, initialRating = null }) {
         title: form.title.trim() || undefined,
         comment: form.comment.trim(),
         authorEmail: form.authorEmail.trim() || undefined,
+        images: photos.length ? photos : undefined,
       });
       setForm({ rating: 0, authorName: "", title: "", comment: "", authorEmail: "" });
+      setPhotos([]);
       setShowForm(false);
       setDone(
         res?.pending
@@ -170,6 +199,32 @@ export default function ProductReviews({ productSlug, initialRating = null }) {
         <p className="text-sm text-(--text-muted)">
           Este producto aún no tiene opiniones. ¡Sé el primero en opinar!
         </p>
+      )}
+
+      {/* Fotos de los compradores (tira agregada, estilo Mercado Libre) */}
+      {data.photos?.length > 0 && (
+        <div className="mt-6">
+          <p className="mb-2 text-sm font-semibold text-(--text-primary)">
+            Fotos de quienes lo compraron
+          </p>
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            {data.photos.map((p, i) => (
+              <button
+                key={`${p.url}-${i}`}
+                type="button"
+                onClick={() => setLightbox(p.url)}
+                className="h-20 w-20 flex-none overflow-hidden rounded-lg border border-(--border-soft) cursor-pointer"
+              >
+                <img
+                  src={p.url}
+                  alt={`Foto de ${p.author || "un comprador"}`}
+                  className="h-full w-full object-cover transition hover:scale-105"
+                  loading="lazy"
+                />
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       {/* Mensaje de confirmación tras enviar */}
@@ -238,6 +293,52 @@ export default function ProductReviews({ productSlug, initialRating = null }) {
               maxLength={160}
               className="w-full rounded-lg border border-(--border-soft) bg-(--bg-page) px-3 py-2.5 text-sm text-(--text-primary) outline-none focus:border-(--cta-primary)"
             />
+
+            {/* Fotos de evidencia (opcional, como Mercado Libre) */}
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-(--text-primary)">
+                Agrega fotos (opcional)
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {photos.map((url) => (
+                  <div key={url} className="relative h-16 w-16">
+                    <img
+                      src={url}
+                      alt="Foto de la reseña"
+                      className="h-16 w-16 rounded-lg object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(url)}
+                      aria-label="Quitar foto"
+                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-(--danger) text-white shadow cursor-pointer"
+                    >
+                      <XMarkIcon className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+                {photos.length < MAX_PHOTOS && (
+                  <label className="flex h-16 w-16 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border border-dashed border-(--border-soft) text-(--text-muted) transition hover:bg-(--bg-page)">
+                    <CameraIcon className="h-5 w-5" />
+                    <span className="text-[10px]">
+                      {uploadingPhotos ? "…" : "Foto"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={onPickPhotos}
+                      disabled={uploadingPhotos}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-(--text-muted)">
+                Hasta {MAX_PHOTOS} fotos. Ayudan a otros compradores.
+              </p>
+            </div>
+
             {formError && (
               <p className="text-sm font-medium text-(--danger)">{formError}</p>
             )}
@@ -289,6 +390,25 @@ export default function ProductReviews({ productSlug, initialRating = null }) {
               <p className="mt-1 text-sm leading-relaxed text-(--text-secondary)">
                 {r.comment}
               </p>
+              {r.images?.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {r.images.map((url, i) => (
+                    <button
+                      key={`${url}-${i}`}
+                      type="button"
+                      onClick={() => setLightbox(url)}
+                      className="h-16 w-16 overflow-hidden rounded-lg border border-(--border-soft) cursor-pointer"
+                    >
+                      <img
+                        src={url}
+                        alt="Foto de la reseña"
+                        className="h-full w-full object-cover transition hover:scale-105"
+                        loading="lazy"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
               {r.reply && (
                 <div className="mt-3 rounded-lg border-l-2 border-(--cta-primary) bg-(--bg-soft) px-3 py-2">
                   <p className="text-xs font-semibold text-(--text-primary)">
@@ -309,6 +429,28 @@ export default function ProductReviews({ productSlug, initialRating = null }) {
         >
           Ver más opiniones
         </button>
+      )}
+
+      {/* Visor de fotos */}
+      {lightbox && (
+        <div
+          onClick={() => setLightbox(null)}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4"
+        >
+          <button
+            type="button"
+            aria-label="Cerrar"
+            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white cursor-pointer"
+          >
+            <XMarkIcon className="h-6 w-6" />
+          </button>
+          <img
+            src={lightbox}
+            alt="Foto de la reseña"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] max-w-full rounded-lg object-contain"
+          />
+        </div>
       )}
     </section>
   );

@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import {
   getProductReviews,
   createProductReview,
+  uploadReviewMedia,
 } from "../routes/reviews/index";
 
 export default function useReviews() {
@@ -37,5 +38,9 @@ export default function useReviews() {
     }
   }, []);
 
-  return { fetchReviews, submitReview, loading, submitting, error };
+  const uploadMedia = useCallback(async (slug, files) => {
+    return uploadReviewMedia(slug, files);
+  }, []);
+
+  return { fetchReviews, submitReview, uploadMedia, loading, submitting, error };
 }

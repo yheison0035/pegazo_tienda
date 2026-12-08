@@ -15,3 +15,14 @@ export async function createProductReview(productSlug, payload) {
     body: JSON.stringify(payload),
   });
 }
+
+// Sube fotos de evidencia y devuelve { urls: [...] } para enviarlas luego con
+// la reseña. apiFetch no fija Content-Type cuando el body es FormData.
+export async function uploadReviewMedia(productSlug, files) {
+  const fd = new FormData();
+  for (const f of files) fd.append("files", f);
+  return apiFetch(`/ecommerce/product/${productSlug}/reviews/media`, {
+    method: "POST",
+    body: fd,
+  });
+}
