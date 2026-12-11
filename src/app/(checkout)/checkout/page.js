@@ -33,12 +33,22 @@ export default function CheckoutPage() {
     selectedCarrierId,
   } = useCheckout();
 
-  const { items, clearCart } = useCart();
+  const { items, clearCart, ready: cartReady } = useCart();
   const { website } = useWebsiteContext();
   const company = website?.company;
   const { customer } = useCustomer();
   const toast = useToast();
   const router = useRouter();
+
+  // Si el carrito queda vacío (p. ej. el cliente eliminó el último producto
+  // desde el resumen), no tiene sentido seguir en el checkout: lo llevamos a
+  // seguir comprando. Esperamos a que el carrito esté hidratado (`cartReady`)
+  // para no redirigir por el estado vacío inicial.
+  useEffect(() => {
+    if (cartReady && items.length === 0) {
+      router.replace("/");
+    }
+  }, [cartReady, items.length, router]);
 
   // Si el cliente inició sesión, rellenar sus datos en el checkout (solo campos
   // vacíos, sin pisar lo que escriba).
@@ -210,6 +220,11 @@ export default function CheckoutPage() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  // Carrito vacío: mientras se redirige a la home no mostramos el checkout roto.
+  if (cartReady && items.length === 0) {
+    return <CheckoutLoader />;
   }
 
   return (

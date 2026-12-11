@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Container from "@/components/layout/container";
 import OffersSection from "@/components/sections/offersSection";
-import SectionWrapper from "../sectionWrapper";
 import CategoriesSection from "@/components/sections/categoriesSection";
 import NewsSection from "@/components/sections/newsSection";
 import BestSellersSection from "@/components/sections/bestSellersSection";
@@ -43,25 +41,12 @@ export default function Main() {
       {/* Franja de confianza (envío, contra entrega, pago seguro, garantía). */}
       <BenefitsStrip />
 
-      <Container>
-        <div className="pt-10">
-          <SectionWrapper>
-            <CategoriesSection />
-          </SectionWrapper>
-
-          <SectionWrapper>
-            <BestSellersSection />
-          </SectionWrapper>
-
-          <SectionWrapper>
-            <NewsSection />
-          </SectionWrapper>
-
-          <SectionWrapper>
-            <OffersSection />
-          </SectionWrapper>
-        </div>
-      </Container>
+      {/* Cada sección se pinta en su propia banda de fondo alternado para dar
+          ritmo a la home. Una sección vacía no renderiza nada (ni su banda). */}
+      <CategoriesSection />
+      <BestSellersSection />
+      <NewsSection />
+      <OffersSection />
     </main>
   );
 }
