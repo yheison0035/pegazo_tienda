@@ -1,4 +1,4 @@
-import CatalogClient from "@/components/layout/catalog/catalogClient";
+import ThemeSlot from "@/themes/ThemeSlot";
 import JsonLd from "@/components/seo/jsonLd";
 import {
   fetchFromApi,
@@ -85,7 +85,11 @@ export default async function CatalogPage(props) {
         </div>
       )}
 
-      <CatalogClient category={category} initialCatalog={catalog} />
+      <ThemeSlot
+        slot="CategoryView"
+        category={category}
+        initialCatalog={catalog}
+      />
     </>
   );
 }

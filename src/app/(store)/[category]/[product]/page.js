@@ -1,4 +1,4 @@
-import ProductPage from "@/components/layout/pdp/productPage";
+import ThemeSlot from "@/themes/ThemeSlot";
 import JsonLd from "@/components/seo/jsonLd";
 import {
   fetchFromApi,
@@ -53,7 +53,8 @@ export default async function ContentPDP(props) {
       />
       <JsonLd schema={buildFaqSchema(product?.content?.faq)} />
 
-      <ProductPage
+      <ThemeSlot
+        slot="ProductView"
         category={category}
         productSlug={productSlug}
         initialProduct={product}
