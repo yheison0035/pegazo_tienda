@@ -1,10 +1,11 @@
 "use client";
 
-import Header from "@/components/layout/header";
 import { useHeaderHeight } from "@/hooks/useHeaderHeight";
 import { useSmoothHeader } from "@/hooks/useSmoothHeader";
+import { useThemePackage } from "@/themes/useThemePackage";
 
 export default function CategoryLayout({ children }) {
+  const T = useThemePackage();
   const { headerRef, navRef, heights } = useHeaderHeight();
 
   const hideHeight = heights.header - heights.nav;
@@ -13,7 +14,7 @@ export default function CategoryLayout({ children }) {
 
   return (
     <>
-      <Header ref={headerRef} navRef={navRef} />
+      <T.Header ref={headerRef} navRef={navRef} />
 
       {/*
         El espacio bajo el header fijo sale de la variable CSS, no del estado:

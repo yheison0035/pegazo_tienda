@@ -1,4 +1,4 @@
-import SimpleHeader from "@/components/layout/checkout/components/simpleHeader";
+import ThemeSlot from "@/themes/ThemeSlot";
 import CheckoutProviderWrapper from "@/context/checkoutProviderWrapper";
 
 // El checkout (y su resultado) no deben indexarse: son páginas transaccionales
@@ -11,7 +11,7 @@ export const metadata = {
 export default function CheckoutLayout({ children }) {
   return (
     <CheckoutProviderWrapper>
-      <SimpleHeader />
+      <ThemeSlot slot="SimpleHeader" />
       <main className="min-h-screen bg-(--bg-soft)">{children}</main>
     </CheckoutProviderWrapper>
   );
