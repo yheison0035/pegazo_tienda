@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import useSections from "@/lib/utils/api/hooks/useSections";
 import HorizontalSection from "./horizontalSection";
+import Band from "@/components/layout/sectionBand";
 
 export default function BestSellersSection() {
   const [items, setItems] = useState([]);
@@ -24,14 +25,16 @@ export default function BestSellersSection() {
   if (!loading && items.length === 0) return null;
 
   return (
-    <HorizontalSection
-      title="Más vendidos"
-      subtitle="Los favoritos de nuestros clientes"
-      viewAllHref="/mas-vendidos"
-      items={items}
-      loading={loading}
-      type="product"
-      layout="horizontal"
-    />
+    <Band bg="soft">
+      <HorizontalSection
+        title="Más vendidos"
+        subtitle="Los favoritos de nuestros clientes"
+        viewAllHref="/mas-vendidos"
+        items={items}
+        loading={loading}
+        type="product"
+        layout="horizontal"
+      />
+    </Band>
   );
 }

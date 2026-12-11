@@ -2,7 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  FireIcon,
+} from "@heroicons/react/24/outline";
 import SkeletonGrid from "../ui/skeletons/skeletonGrid";
 import ProductCard from "@/components/layout/catalog/catalogSection/productCard";
 import CategoryCard from "./categoryCard";
@@ -21,7 +25,11 @@ export default function HorizontalSection({
   itemsPerPageMobile = 4,
 
   viewAllHref = null,
+  // "offer" da a la sección un gancho visual (icono de llama + CTA en color de
+  // acción) para que los descuentos resalten frente al resto.
+  tone = "default",
 }) {
+  const isOffer = tone === "offer";
   const [page, setPage] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
   const scrollRef = useRef(null);
@@ -59,35 +67,32 @@ export default function HorizontalSection({
 
   return (
     <section>
-      {viewAllHref ? (
-        // Encabezado estilo tienda: título a la izquierda + "Ver todos" a la
-        // derecha (accionable), para las secciones que tienen su propia página.
-        <div className="mb-6 flex items-end justify-between gap-4 px-1">
-          <div>
-            <h2 className="text-2xl font-extrabold text-(--text-primary) sm:text-3xl">
-              {title}
-            </h2>
-            {subtitle && (
-              <p className="mt-1 text-sm text-(--text-muted)">{subtitle}</p>
+      {/* Encabezado unificado: título a la izquierda y, si la sección tiene su
+          propia página, "Ver todos" a la derecha. Mismo estilo en todas las
+          secciones (categorías, más vendidos, novedades, ofertas, relacionados). */}
+      <div className="mb-6 flex items-end justify-between gap-4 px-1">
+        <div>
+          <h2 className="flex items-center gap-2 text-2xl font-extrabold text-(--text-primary) sm:text-3xl">
+            {isOffer && (
+              <FireIcon className="h-6 w-6 flex-none text-(--cta-primary) sm:h-7 sm:w-7" />
             )}
-          </div>
+            <span>{title}</span>
+          </h2>
+          {subtitle && (
+            <p className="mt-1 text-sm text-(--text-muted)">{subtitle}</p>
+          )}
+        </div>
+        {viewAllHref && (
           <Link
             href={viewAllHref}
-            className="flex-none whitespace-nowrap text-sm font-semibold text-(--brand-accent) transition hover:underline"
+            className={`flex-none whitespace-nowrap text-sm font-semibold transition hover:underline ${
+              isOffer ? "text-(--cta-primary)" : "text-(--brand-accent)"
+            }`}
           >
             Ver todos →
           </Link>
-        </div>
-      ) : (
-        <div className="text-center mb-8">
-          <h2 className="text-3xl font-extrabold text-(--text-primary)">
-            {title}
-          </h2>
-          {subtitle && (
-            <p className="text-sm text-(--text-muted) mt-2">{subtitle}</p>
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       <div className="relative">
         <Arrow

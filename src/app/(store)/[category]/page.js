@@ -1,6 +1,5 @@
 import CatalogClient from "@/components/layout/catalog/catalogClient";
 import JsonLd from "@/components/seo/jsonLd";
-import RichHtml from "@/components/ui/richHtml";
 import {
   fetchFromApi,
   getSiteUrl,
@@ -63,11 +62,11 @@ export default async function CatalogPage(props) {
     name,
   });
 
-  // Texto SEO del componente "categorySeo" (si la plataforma lo habilitó). El
-  // body cae a la descripción de la categoría cuando no hay texto SEO extenso.
+  // Texto SEO del componente "categorySeo" (si la plataforma lo habilitó).
+  // Solo usamos el intro (va arriba del listado); el body al final del listado
+  // se retiró porque no encajaba bien en el diseño.
   const seo = catalog?.category?.seo || null;
   const introText = seo?.intro;
-  const bodyHtml = seo?.body || catalog?.category?.description;
 
   return (
     <>
@@ -87,14 +86,6 @@ export default async function CatalogPage(props) {
       )}
 
       <CatalogClient category={category} initialCatalog={catalog} />
-
-      {bodyHtml && (
-        <div className="mx-auto w-full max-w-[1440px] px-4 pb-10">
-          <div className="rounded-2xl border border-(--border-soft) bg-(--bg-page) p-5 text-(--text-secondary) sm:p-6">
-            <RichHtml html={bodyHtml} />
-          </div>
-        </div>
-      )}
     </>
   );
 }
