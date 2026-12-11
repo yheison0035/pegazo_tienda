@@ -1,19 +1,30 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useWebsiteContext } from "@/context/websiteContext";
 import { resolveThemePackage } from "./registry";
 
 /**
- * Hook de cliente: devuelve el set de componentes del paquete de tema activo
- * (según `company.themePackage`), con fallback a "default". Usar en las páginas
- * para elegir qué diseño renderizar.
+ * Hook de cliente: devuelve el set de componentes del paquete de tema activo,
+ * con fallback a "default".
+ *
+ * - El paquete real sale de `company.themePackage` (campo de pago: solo lo
+ *   activa la plataforma tras la compra).
+ * - Modo vista previa: `?themePreview=<id>` fuerza un paquete SIN guardarlo,
+ *   para la "tienda demo" de un tema. No persiste; al quitar el parámetro,
+ *   vuelve al paquete real.
  */
 export function useThemePackage() {
   const { website } = useWebsiteContext();
-  // Reutilizamos el campo `theme` (el mismo que elige la paleta): su valor
-  // elige también el paquete de diseño. Los valores de solo-color existentes
-  // (clasico, moderno, …) no están en el registro, así que caen al default.
-  const key = website?.company?.theme;
+  const saved = website?.company?.themePackage;
+
+  const [preview, setPreview] = useState(null);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const p = new URLSearchParams(window.location.search).get("themePreview");
+    setPreview(p || null);
+  }, []);
+
+  const key = preview || saved;
   return useMemo(() => resolveThemePackage(key), [key]);
 }
