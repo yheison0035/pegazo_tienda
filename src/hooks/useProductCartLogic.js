@@ -163,6 +163,9 @@ export default function useProductCartLogic(product, initialQty = 1) {
     selectedColor,
     selectedSize,
     colorStock,
+    // Producto "ilimitado" (bajo pedido / sin control de stock): la tienda NO
+    // debe mostrar el tope interno (9999); la UI enseña "Disponible".
+    unlimited,
     qty,
     error,
     alreadyInCart,
