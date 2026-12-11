@@ -5,15 +5,18 @@ footer, home, catálogo, ficha de producto, carrito, checkout y cuenta. Todos lo
 paquetes comparten la **misma lógica de negocio** (contextos, hooks de API,
 carrito, Wompi): solo cambia la **capa de presentación**.
 
-La empresa elige su paquete con el campo **`company.theme`** (el mismo que hoy
-elige la paleta de colores). Su valor elige también el **paquete de diseño**: si
-el valor está registrado en `registry.js` (p. ej. `neon`), se usa ese paquete; si
-no (los valores de solo-color: `clasico`, `moderno`, …), cae al `"default"`.
+La empresa usa su paquete con el campo **`company.themePackage`** (distinto de
+`company.theme`, que es solo la **paleta de colores**). Es un campo **de pago**:
+solo la plataforma (Pegazo) lo cambia tras la compra; la empresa no puede
+activarlo sola (no está en `UpdateWebsiteDto`). Si el valor está registrado en
+`registry.js` (p. ej. `neon`) se usa ese paquete; si no, cae al `"default"`.
 
-> Así, `theme` tiene doble papel: `styles/themes.js` lo usa para la **paleta**
-> (tokens CSS) y `themes/registry.js` lo usa para el **paquete de diseño**. Un
-> paquete nuevo trae su propia estructura y debería registrar también su paleta
-> en `styles/themes.js` para que ambos queden alineados bajo la misma clave.
+> Un paquete nuevo trae su propia estructura y puede registrar también su paleta
+> en `styles/themes.js` para que el diseño y los colores queden alineados.
+
+**Vista previa (tienda demo):** `?themePreview=<id>` fuerza un paquete SIN
+guardarlo. Es lo que abre el botón "Previsualizar" del CRM para mostrar la tienda
+con ese diseño sin activarlo (no persiste).
 
 ## El contrato (slots que exporta un paquete)
 
