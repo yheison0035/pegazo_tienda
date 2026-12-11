@@ -34,6 +34,7 @@ export default function ProductInfo({ product, category }) {
     selectedSize,
     selectSize,
     colorStock,
+    unlimited,
     isWeight,
     qty,
     error,
@@ -63,8 +64,9 @@ export default function ProductInfo({ product, category }) {
     product.oldPrice && product.oldPrice > product.price
       ? product.oldPrice - product.price
       : 0;
-  const lowStock = colorStock > 0 && colorStock <= 5;
-  const soldOut = colorStock <= 0 && product.trackStock !== false;
+  // Un producto ilimitado (bajo pedido) nunca es "pocas unidades" ni agotado.
+  const lowStock = !unlimited && colorStock > 0 && colorStock <= 5;
+  const soldOut = !unlimited && colorStock <= 0 && product.trackStock !== false;
 
   // Métodos de pago que el dueño habilitó (COD / ONLINE). Sin config: ambos.
   const configured = Array.isArray(website?.company?.storePaymentMethods)
@@ -242,14 +244,22 @@ export default function ProductInfo({ product, category }) {
 
           <div>
             <p className="text-sm font-semibold text-(--text-primary)">
-              {colorStock > 0 ? "Stock disponible" : "Sin stock"}
+              {unlimited
+                ? "Disponible"
+                : colorStock > 0
+                  ? "Stock disponible"
+                  : "Sin stock"}
             </p>
-            {colorStock > 0 && (
-              <p className={`text-xs ${lowStock ? "text-(--warning)" : "text-(--text-muted)"}`}>
-                {lowStock
-                  ? `¡Solo quedan ${colorStock}!`
-                  : `${colorStock} unidades`}
-              </p>
+            {unlimited ? (
+              <p className="text-xs text-(--text-muted)">Bajo pedido</p>
+            ) : (
+              colorStock > 0 && (
+                <p className={`text-xs ${lowStock ? "text-(--warning)" : "text-(--text-muted)"}`}>
+                  {lowStock
+                    ? `¡Solo quedan ${colorStock}!`
+                    : `${colorStock} unidades`}
+                </p>
+              )
             )}
           </div>
 
