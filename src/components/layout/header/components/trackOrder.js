@@ -10,33 +10,83 @@ import {
   ArchiveBoxIcon,
   MapPinIcon,
   HomeIcon,
+  ClockIcon,
+  ArrowRightCircleIcon,
   ExclamationTriangleIcon,
   ShieldCheckIcon,
 } from "@heroicons/react/24/outline";
 import { trackOrder } from "@/lib/utils/api/routes/orders";
+import { DELIVERY_RANGES } from "@/utils/deliveryTime";
 
 const STEPS = [
-  { key: "confirmed", label: "Confirmado", Icon: CheckCircleIcon },
-  { key: "packing", label: "Empacando", Icon: ArchiveBoxIcon },
-  { key: "shipped", label: "Despachado", Icon: TruckIcon },
-  { key: "transit", label: "En camino", Icon: MapPinIcon },
-  { key: "delivered", label: "Entregado", Icon: HomeIcon },
+  { key: "pendiente", label: "Confirmación", Icon: ClockIcon },
+  { key: "confirmado", label: "Confirmado", Icon: CheckCircleIcon },
+  { key: "empacado", label: "Empacado", Icon: ArchiveBoxIcon },
+  { key: "despachado", label: "Despachado", Icon: TruckIcon },
+  { key: "en_camino", label: "En camino", Icon: MapPinIcon },
+  { key: "en_reparto", label: "En reparto", Icon: ArrowRightCircleIcon },
+  { key: "entregado", label: "Entregado", Icon: HomeIcon },
 ];
 
-// Mapea el estado de envío del backend a la posición en la línea de tiempo.
-function stepIndexOf(shippingStatus) {
-  switch (shippingStatus) {
-    case "PENDIENTE":
-      return 1; // confirmado + empacando
-    case "ASIGNADO_TRANSPORTADORA":
-      return 2; // despachado
-    case "EN_CAMINO":
-      return 3;
-    case "ENTREGADO":
-      return 4;
-    default:
-      return 0;
-  }
+// Texto grande del estado actual (más claro que solo la línea de tiempo).
+const STATUS_LABELS = [
+  "Pendiente de confirmación",
+  "Confirmado",
+  "Empacado",
+  "Despachado",
+  "En camino",
+  "En reparto",
+  "Entregado",
+];
+
+// Mapea (confirmación + estado de envío) del backend a la posición en la línea
+// de tiempo. Mientras el cliente no confirme, se queda en "Pendiente de
+// confirmación" (antes aparecía "empacando" apenas se creaba el pedido).
+function stepIndexOf(confirmStatus, shippingStatus) {
+  const map = {
+    PENDIENTE: 1, // confirmado, preparando
+    EMPACADO: 2,
+    ASIGNADO_TRANSPORTADORA: 3, // despachado
+    EN_CAMINO: 4,
+    EN_REPARTO: 5,
+    ENTREGADO: 6,
+  };
+  const idx = map[shippingStatus] ?? 1;
+  // Si aún no ha confirmado y el envío no ha avanzado, es el paso 0.
+  if (idx === 1 && confirmStatus !== "CONFIRMADO") return 0;
+  return idx;
+}
+
+// Rango de días estimado: del texto "Tiempo estimado: 2-4 días" si viene; si no,
+// por la ciudad (rangos fijos desde Itagüí).
+function parseDays(text) {
+  const nums = (String(text || "").match(/\d+/g) || []).map(Number);
+  if (!nums.length) return null;
+  return { min: nums[0], max: nums[1] ?? nums[0] };
+}
+const fmtShort = (d) =>
+  d
+    ? d.toLocaleDateString("es-CO", { day: "2-digit", month: "short" })
+    : null;
+// Ventana de entrega estimada a partir del despacho (o de la fecha del pedido).
+function estimatedWindow(result) {
+  if (!result) return null;
+  const base = result.shippedAt
+    ? new Date(result.shippedAt)
+    : result.createdAt
+      ? new Date(result.createdAt)
+      : new Date();
+  const days =
+    parseDays(result.estimatedTime) ||
+    (result.city
+      ? DELIVERY_RANGES[result.city.toLowerCase()] || DELIVERY_RANGES.default
+      : DELIVERY_RANGES.default);
+  if (!days) return null;
+  const from = new Date(base);
+  from.setDate(from.getDate() + days.min);
+  const to = new Date(base);
+  to.setDate(to.getDate() + days.max);
+  return { from: fmtShort(from), to: fmtShort(to) };
 }
 
 const money = (n) =>
@@ -156,8 +206,12 @@ export default function TrackOrder() {
   const failed = result?.shippingStatus === "FALLIDO";
   const returned = result?.shippingStatus === "DEVUELTO";
   const special = failed || returned;
-  const current = result ? stepIndexOf(result.shippingStatus) : 0;
+  const current = result
+    ? stepIndexOf(result.confirmStatus, result.shippingStatus)
+    : 0;
   const progressPct = special ? 100 : (current / (STEPS.length - 1)) * 100;
+  const delivered = result?.shippingStatus === "ENTREGADO";
+  const eta = !special && !delivered ? estimatedWindow(result) : null;
 
   const modal = (
     <div
@@ -307,13 +361,27 @@ export default function TrackOrder() {
               ) : (
                 /* Línea de tiempo animada */
                 <div className="rounded-2xl border border-(--border-soft) p-4">
+                  {/* Estado actual + entrega estimada */}
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-(--text-primary)">
+                      {STATUS_LABELS[current]}
+                    </p>
+                    {eta && (eta.from || eta.to) && (
+                      <span className="rounded-full bg-(--bg-muted) px-2.5 py-1 text-xs font-medium text-(--text-secondary)">
+                        Entrega estimada:{" "}
+                        {eta.from === eta.to
+                          ? eta.to
+                          : `${eta.from} – ${eta.to}`}
+                      </span>
+                    )}
+                  </div>
                   <div className="relative mx-1 mb-4 mt-1 h-1.5 rounded-full bg-(--bg-muted)">
                     <div
                       className="to-fill absolute inset-y-0 left-0 rounded-full bg-(--cta-primary)"
                       style={{ width: `${progressPct}%` }}
                     />
                   </div>
-                  <div className="grid grid-cols-5 gap-1">
+                  <div className="grid grid-cols-7 gap-0.5">
                     {STEPS.map((s, i) => {
                       const done = i < current;
                       const active = i === current;
@@ -324,13 +392,13 @@ export default function TrackOrder() {
                           className="flex flex-col items-center text-center"
                         >
                           <span
-                            className={`flex h-9 w-9 items-center justify-center rounded-full border-2 transition ${
+                            className={`flex h-8 w-8 items-center justify-center rounded-full border-2 transition ${
                               done || active
                                 ? "border-(--cta-primary) bg-(--cta-primary) text-white"
                                 : "border-(--border-strong) bg-(--bg-page) text-(--text-muted)"
                             } ${active ? "to-pulse" : ""}`}
                           >
-                            <StepIcon className="h-5 w-5" />
+                            <StepIcon className="h-4 w-4" />
                           </span>
                           <span
                             className={`mt-1.5 text-[11px] leading-tight ${
@@ -474,14 +542,41 @@ export default function TrackOrder() {
                 <p className="mb-2 text-xs uppercase tracking-wide text-(--text-muted)">
                   Productos
                 </p>
-                <ul className="space-y-1 text-sm">
+                <ul className="space-y-2.5 text-sm">
                   {result.items?.map((it, idx) => (
-                    <li
-                      key={idx}
-                      className="flex justify-between gap-2 text-(--text-secondary)"
-                    >
-                      <span className="truncate">{it.name}</span>
-                      <span className="flex-none">x{it.quantity}</span>
+                    <li key={idx} className="flex items-center gap-3">
+                      <div className="h-12 w-12 flex-none overflow-hidden rounded-lg border border-(--border-soft) bg-(--bg-muted)">
+                        {it.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={it.image}
+                            alt={it.name}
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-(--text-muted)">
+                            <ArchiveBoxIcon className="h-5 w-5" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-medium text-(--text-primary)">
+                          {it.name}
+                        </p>
+                        <p className="text-xs text-(--text-muted)">
+                          {it.color ? `${it.color} · ` : ""}Cantidad:{" "}
+                          {it.quantity}
+                          {typeof it.price === "number" && it.price > 0
+                            ? ` · ${money(it.price)} c/u`
+                            : ""}
+                        </p>
+                      </div>
+                      {typeof it.price === "number" && it.price > 0 && (
+                        <span className="flex-none font-semibold text-(--text-primary)">
+                          {money(it.price * it.quantity)}
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
