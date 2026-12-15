@@ -209,7 +209,6 @@ export default function TrackOrder() {
   const current = result
     ? stepIndexOf(result.confirmStatus, result.shippingStatus)
     : 0;
-  const progressPct = special ? 100 : (current / (STEPS.length - 1)) * 100;
   const delivered = result?.shippingStatus === "ENTREGADO";
   const eta = !special && !delivered ? estimatedWindow(result) : null;
 
@@ -375,24 +374,30 @@ export default function TrackOrder() {
                       </span>
                     )}
                   </div>
-                  <div className="relative mx-1 mb-4 mt-1 h-1.5 rounded-full bg-(--bg-muted)">
-                    <div
-                      className="to-fill absolute inset-y-0 left-0 rounded-full bg-(--cta-primary)"
-                      style={{ width: `${progressPct}%` }}
-                    />
-                  </div>
-                  <div className="grid grid-cols-7 gap-0.5">
+                  {/* Línea de tiempo vertical: se lee bien en móvil */}
+                  <ol className="relative mt-1">
                     {STEPS.map((s, i) => {
                       const done = i < current;
                       const active = i === current;
+                      const last = i === STEPS.length - 1;
                       const StepIcon = s.Icon;
                       return (
-                        <div
+                        <li
                           key={s.key}
-                          className="flex flex-col items-center text-center"
+                          className="relative flex gap-3 pb-4 last:pb-0"
                         >
+                          {/* Conector vertical hacia el siguiente paso */}
+                          {!last && (
+                            <span
+                              className={`absolute left-4 top-8 bottom-0 w-0.5 -translate-x-1/2 ${
+                                done
+                                  ? "bg-(--cta-primary)"
+                                  : "bg-(--bg-muted)"
+                              }`}
+                            />
+                          )}
                           <span
-                            className={`flex h-8 w-8 items-center justify-center rounded-full border-2 transition ${
+                            className={`relative z-10 flex h-8 w-8 flex-none items-center justify-center rounded-full border-2 transition ${
                               done || active
                                 ? "border-(--cta-primary) bg-(--cta-primary) text-white"
                                 : "border-(--border-strong) bg-(--bg-page) text-(--text-muted)"
@@ -400,19 +405,29 @@ export default function TrackOrder() {
                           >
                             <StepIcon className="h-4 w-4" />
                           </span>
-                          <span
-                            className={`mt-1.5 text-[11px] leading-tight ${
-                              done || active
-                                ? "font-semibold text-(--text-primary)"
-                                : "text-(--text-muted)"
-                            }`}
-                          >
-                            {s.label}
-                          </span>
-                        </div>
+                          <div className="flex min-h-8 flex-1 items-center justify-between gap-2">
+                            <span
+                              className={`text-sm leading-tight ${
+                                done || active
+                                  ? "font-semibold text-(--text-primary)"
+                                  : "text-(--text-muted)"
+                              }`}
+                            >
+                              {STATUS_LABELS[i]}
+                            </span>
+                            {active && (
+                              <span className="flex-none rounded-full bg-(--cta-primary)/10 px-2 py-0.5 text-[11px] font-semibold text-(--cta-primary)">
+                                Actual
+                              </span>
+                            )}
+                            {done && (
+                              <CheckCircleIcon className="h-4 w-4 flex-none text-(--cta-primary)" />
+                            )}
+                          </div>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ol>
                 </div>
               )}
 
