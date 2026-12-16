@@ -122,6 +122,19 @@ const BY_TYPE = {
     warrantyBadge: false,
     fulfillment: ["local_delivery", "pickup"],
   },
+  // Cuadros y arte: lienzos, fotos personalizadas, imágenes religiosas,
+  // abstractos. Catálogo visual: sin especificaciones técnicas ni garantía; el
+  // modo de cierre (p. ej. pedido por WhatsApp) se decide por tienda en su
+  // configuración, no aquí.
+  CUADROS: {
+    productWord: "Cuadro",
+    productPlural: "Cuadros",
+    catalogLabel: "Cuadros",
+    buyNow: "Pedir ahora",
+    showSpecs: false,
+    warrantyBadge: false,
+    fulfillment: ["shipping", "pickup"],
+  },
 };
 
 export function getVertical(type) {
