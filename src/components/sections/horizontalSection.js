@@ -152,14 +152,23 @@ export default function HorizontalSection({
             ref={scrollRef}
             className="flex gap-4 overflow-x-auto pb-2 scroll-smooth scrollbar-hide px-2 sm:px-16"
           >
-            {items.map((item) => (
-              <div key={item.id} className="flex min-w-60 max-w-64">
-                <ProductCard
-                  product={item}
-                  category={slugifyCategory(item.category)}
-                />
-              </div>
-            ))}
+            {items.map((item) => {
+              if (type === "category") {
+                return (
+                  <div key={item.id} className="flex w-44 shrink-0 sm:w-56">
+                    <CategoryCard category={item} />
+                  </div>
+                );
+              }
+              return (
+                <div key={item.id} className="flex min-w-60 max-w-64">
+                  <ProductCard
+                    product={item}
+                    category={slugifyCategory(item.category)}
+                  />
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

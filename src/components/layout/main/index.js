@@ -7,6 +7,7 @@ import NewsSection from "@/components/sections/newsSection";
 import BestSellersSection from "@/components/sections/bestSellersSection";
 import HeroSection from "@/components/sections/heroSection";
 import BenefitsStrip from "@/components/sections/benefitsStrip";
+import BlogSection from "@/components/sections/blogSection";
 import { useWebsiteContext } from "@/context/websiteContext";
 
 export default function Main() {
@@ -16,6 +17,7 @@ export default function Main() {
   const settings = website?.settings || {};
   const hideWelcome = !!settings.hideWelcome;
   const highlightCategories = !!settings.highlightCategories;
+  const blogEnabled = !!settings.blogEnabled;
   // Mide la altura REAL del header (fijo) para que el contenido arranque justo
   // debajo, sin espacio blanco ni quedar tapado. Clases pt-* quedan de respaldo
   // mientras se mide (evita el salto inicial).
@@ -58,6 +60,10 @@ export default function Main() {
       <BestSellersSection />
       <NewsSection />
       <OffersSection />
+
+      {/* Bloque "Del blog": últimos artículos. Solo si la tienda activó el blog
+          (opción por tienda); además no renderiza nada si no hay publicados. */}
+      {blogEnabled && <BlogSection />}
     </main>
   );
 }

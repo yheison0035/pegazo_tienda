@@ -81,5 +81,38 @@ export default async function sitemap() {
     priority: 0.3,
   }));
 
-  return [...staticPages, ...categoryUrls, ...productUrls, ...legalUrls];
+  /** BLOG (solo si la tienda lo activó: el endpoint público devuelve [] si no) */
+  let blogUrls = [];
+
+  try {
+    const posts = await fetchFromApi("/blog/public/posts");
+    const list = posts?.data || [];
+    if (list.length > 0) {
+      blogUrls.push({
+        url: `${baseUrl}/blog`,
+        lastModified: now,
+        changeFrequency: "weekly",
+        priority: 0.6,
+      });
+      blogUrls.push(
+        ...list.map((post) => ({
+          url: `${baseUrl}/blog/${post.slug}`,
+          lastModified: post.publishedAt ? new Date(post.publishedAt) : now,
+          changeFrequency: "monthly",
+          priority: 0.6,
+          ...(post.coverImage ? { images: [post.coverImage] } : {}),
+        })),
+      );
+    }
+  } catch (error) {
+    console.error("Sitemap blog error:", error);
+  }
+
+  return [
+    ...staticPages,
+    ...categoryUrls,
+    ...productUrls,
+    ...legalUrls,
+    ...blogUrls,
+  ];
 }

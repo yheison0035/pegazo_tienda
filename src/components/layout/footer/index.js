@@ -84,6 +84,7 @@ export default function Footer() {
   const footerText = getFooterText(website);
   const description = getDescription(website);
   const whatsappDigits = getWhatsappDigits(website);
+  const blogEnabled = !!website?.settings?.blogEnabled;
 
   const socials = [
     { icon: <FaInstagram />, href: instagram, label: "Instagram" },
@@ -178,6 +179,17 @@ export default function Footer() {
                   Quiénes somos
                 </Link>
               </li>
+              {blogEnabled && (
+                <li>
+                  <Link
+                    href="/blog"
+                    onClick={handleNavigate}
+                    className={linkCls("/blog")}
+                  >
+                    Blog
+                  </Link>
+                </li>
+              )}
               <li>
                 <Link
                   href="https://sedeelectronica.sic.gov.co/"
