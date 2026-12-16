@@ -47,16 +47,16 @@ export default function WhatsappCheckout() {
 
   const buildMessage = () => {
     const lines = [];
-    lines.push(`🛒 *Nuevo pedido*${storeName ? ` — ${storeName}` : ""}`);
+    lines.push(`🖼️ *Nuevo pedido${storeName ? ` — ${storeName}` : ""}*`);
     lines.push("");
-    for (const i of items) {
+    items.forEach((i, idx) => {
       const qty = Number(i.quantity) || 0;
-      const lineTotal = (Number(i.price) || 0) * qty;
-      lines.push(`• ${i.name} (x${qty}) — ${money(lineTotal)}`);
-      if (i.color) lines.push(`   Color: ${i.color}`);
-    }
+      const unit = Number(i.price) || 0;
+      lines.push(`${idx + 1}) ${i.name}${i.color ? ` (${i.color})` : ""}`);
+      lines.push(`   ${qty} × ${money(unit)} = ${money(unit * qty)}`);
+    });
     lines.push("");
-    lines.push(`*Total:* ${money(subtotal)}`);
+    lines.push(`*Total: ${money(subtotal)}*`);
     lines.push("");
     lines.push(`👤 Cliente: ${name.trim()}`);
     if (phone.trim()) lines.push(`📞 Teléfono: ${phone.trim()}`);
