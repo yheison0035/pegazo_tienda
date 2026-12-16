@@ -7,8 +7,15 @@ import NewsSection from "@/components/sections/newsSection";
 import BestSellersSection from "@/components/sections/bestSellersSection";
 import HeroSection from "@/components/sections/heroSection";
 import BenefitsStrip from "@/components/sections/benefitsStrip";
+import { useWebsiteContext } from "@/context/websiteContext";
 
 export default function Main() {
+  // Opciones por tienda (no afectan a otras): ocultar la bienvenida y/o resaltar
+  // las categorías como banda protagonista arriba del catálogo.
+  const { website } = useWebsiteContext();
+  const settings = website?.settings || {};
+  const hideWelcome = !!settings.hideWelcome;
+  const highlightCategories = !!settings.highlightCategories;
   // Mide la altura REAL del header (fijo) para que el contenido arranque justo
   // debajo, sin espacio blanco ni quedar tapado. Clases pt-* quedan de respaldo
   // mientras se mide (evita el salto inicial).
@@ -35,15 +42,19 @@ export default function Main() {
       className="bg-(--bg-soft) md:pt-49 pt-70"
       style={padTop ? { paddingTop: padTop } : undefined}
     >
-      {/* Banner a TODO el ancho, pegado bajo el header (fuera del contenedor). */}
-      <HeroSection />
+      {/* Banner a TODO el ancho, pegado bajo el header (fuera del contenedor).
+          "Ocultar bienvenida" (opción por tienda) lo quita y el catálogo arranca
+          de una. */}
+      {!hideWelcome && <HeroSection />}
 
       {/* Franja de confianza (envío, contra entrega, pago seguro, garantía). */}
       <BenefitsStrip />
 
       {/* Cada sección se pinta en su propia banda de fondo alternado para dar
-          ritmo a la home. Una sección vacía no renderiza nada (ni su banda). */}
-      <CategoriesSection />
+          ritmo a la home. Una sección vacía no renderiza nada (ni su banda).
+          Con "Resaltar categorías", la banda de categorías es deslizable y
+          protagonista (va primero, como ya está). */}
+      <CategoriesSection highlight={highlightCategories} />
       <BestSellersSection />
       <NewsSection />
       <OffersSection />

@@ -5,7 +5,9 @@ import useCategories from "@/lib/utils/api/hooks/useCategories";
 import HorizontalSection from "./horizontalSection";
 import Band from "@/components/layout/sectionBand";
 
-export default function CategoriesSection() {
+// `highlight` (opción por tienda "Resaltar categorías"): muestra las categorías
+// como una banda horizontal deslizable y protagonista, en vez de la rejilla.
+export default function CategoriesSection({ highlight = false }) {
   const [categories, setCategories] = useState([]);
   const { getCategories, loading } = useCategories();
 
@@ -34,7 +36,7 @@ export default function CategoriesSection() {
         items={categories}
         loading={loading}
         type="category"
-        layout="grid"
+        layout={highlight ? "slider" : "grid"}
         itemsPerPageDesktop={6} // 3 x 2
         itemsPerPageMobile={4} // 2 x 2
       />

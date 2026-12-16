@@ -9,6 +9,7 @@ import CheckoutForm from "@/components/layout/checkout/checkoutForm";
 import CheckoutLoader from "@/components/layout/checkout/components/checkoutLoader";
 import CheckoutSummary from "@/components/layout/checkout/checkoutSummary";
 import CheckoutConfirmModal from "@/components/layout/checkout/components/checkoutConfirmModal";
+import WhatsappCheckout from "@/components/layout/checkout/whatsappCheckout";
 import { useCart } from "@/context/cartContext";
 import { useWebsiteContext } from "@/context/websiteContext";
 import { getCompanyName } from "@/lib/website";
@@ -36,6 +37,9 @@ export default function CheckoutView() {
   const { items, clearCart, ready: cartReady } = useCart();
   const { website } = useWebsiteContext();
   const company = website?.company;
+  // Modo de cobro de la tienda (opción por tienda). 'whatsapp' usa un checkout
+  // mínimo que cierra la venta por chat (sin pasarela ni pedido en el sistema).
+  const checkoutMode = website?.settings?.checkoutMode || "online";
   const { customer } = useCustomer();
   const toast = useToast();
   const router = useRouter();
@@ -225,6 +229,12 @@ export default function CheckoutView() {
   // Carrito vacío: mientras se redirige a la home no mostramos el checkout roto.
   if (cartReady && items.length === 0) {
     return <CheckoutLoader />;
+  }
+
+  // Tienda en modo "Pedido por WhatsApp": checkout mínimo aparte (el flujo de
+  // pago en línea de abajo queda intacto para las demás tiendas).
+  if (checkoutMode === "whatsapp") {
+    return <WhatsappCheckout />;
   }
 
   return (
